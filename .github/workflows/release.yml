@@ -112,7 +112,7 @@ jobs:
         with:
           subject-path: "dist/*"
 
-      - uses: sigstore/cosign-installer@d58896d6a1865668819e1d91763c7751a165e159 # v3.9.2
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Sign the checksums (keyless)
         run: cosign sign-blob --yes --bundle dist/SHA256SUMS.bundle dist/SHA256SUMS
@@ -200,7 +200,7 @@ jobs:
           tags: ${{ steps.meta-gh.outputs.tags }}
           labels: ${{ steps.meta-gh.outputs.labels }}
 
-      - uses: sigstore/cosign-installer@d58896d6a1865668819e1d91763c7751a165e159 # v3.9.2
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Sign the images (keyless)
         run: |

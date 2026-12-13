@@ -769,12 +769,12 @@ fn has_code_owner(ctx: &Context) -> bool {
         .into_iter()
         .collect();
     targets.extend(test_paths(ctx).into_iter().take(2));
-    !targets.is_empty()
-        && targets.iter().all(|target| {
-            rules
-                .iter()
-                .any(|(pattern, _)| codeowner_matches(target, pattern))
-        })
+    // An empty target list counts as covered, exactly as `codeowners-gates` treats it.
+    targets.iter().all(|target| {
+        rules
+            .iter()
+            .any(|(pattern, _)| codeowner_matches(target, pattern))
+    })
 }
 
 /// The highest rung of the review ladder the repository has reached. `None`

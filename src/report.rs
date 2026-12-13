@@ -240,7 +240,9 @@ pub fn render_markdown(ctx: &Context, checked: &[Checked], grade: &Grade) -> Str
                 .to_string()
         };
         let position = match current {
-            Some(0) => "below rung 1 (no pull request rule, or no code owner)".to_string(),
+            Some(0) => {
+                "below rung 1 (a pull request rule, required status checks, or a code owner for the gates and the tests is missing)".to_string()
+            }
             Some(current) => {
                 let verdict = if current >= expected {
                     "at or above the rung your profile expects"

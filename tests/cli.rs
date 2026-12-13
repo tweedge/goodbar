@@ -395,6 +395,20 @@ fn templates_are_embedded() {
 }
 
 #[test]
+fn online_and_offline_cannot_be_combined() {
+    let fixture = bare_repo();
+    let (code, _, stderr) = goodbar(&["audit", fixture.path(), "--online", "--offline"]);
+    assert_eq!(code, 2);
+    assert!(stderr.contains("cannot be combined"), "{stderr}");
+
+    // A repository with no GitHub origin stays offline: the online controls are unknown.
+    let audit = audit_json(&fixture, &[]);
+    assert_eq!(status(&audit, "branch-protection"), "unknown");
+    let audit = audit_json(&fixture, &["--offline"]);
+    assert_eq!(status(&audit, "branch-protection"), "unknown");
+}
+
+#[test]
 fn usage_errors_are_distinct_from_gate_failures() {
     let (code, _, stderr) = goodbar(&["audit", "--nonsense"]);
     assert_eq!(code, 2);

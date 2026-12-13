@@ -11,12 +11,13 @@ to it (except the audit record you ask for with `--write`).
 
 ## Rules
 
-- **Keep it simple.** Plain functions over traits and generics; no dependency
-  beyond `serde_json`; no regex engine, no YAML parser. Enforced by review
+- **Keep it simple.** Plain functions over traits and generics; three direct
+  dependencies (`serde_json`, `ureq`, `rustls`); no regex engine, no YAML parser. Enforced by review
   (CODEOWNERS on `src/`) - there is no automated complexity gate, because the
   evidence for one is weak (see `goodbar controls` and the not-enforced list).
-- **Every check is static and offline by default.** Network access happens only
-  in `src/online.rs`, only through the GitHub CLI, and only with `--online`.
+- **Network access is narrow and visible.** It happens only in `src/http.rs`
+  and `src/online.rs`, only to the GitHub API, and only when the origin is
+  GitHub or `--online` is passed; `--offline` turns it off.
 - **Claims need sources.** Text in `src/controls.rs` and `src/registry.rs` that
   says why something matters cites the paper or report it rests on. Do not add
   numbers without a source, and do not cite goodbar's own results: no

@@ -1402,6 +1402,16 @@ fn check_secret_scanning(ctx: &Context) -> Result {
         )
         .remediation(fix.verify(ONLINE));
     }
+    if security.is_none() {
+        // The API hides `security_and_analysis` from tokens without admin
+        // access; absent is not the same as disabled.
+        return Result::new(
+            cid,
+            UNKNOWN,
+            "Repository settings do not show secret scanning (reading it needs a token with admin access) and no scanner runs in CI.",
+        )
+        .remediation(fix.verify(ONLINE));
+    }
     Result::new(
         cid,
         FAIL,

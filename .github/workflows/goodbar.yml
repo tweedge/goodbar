@@ -26,10 +26,9 @@ jobs:
       - uses: ./
         with:
           fail-under: B
-          online: "true"
           report: goodbar-report.md
 
       - name: Verify the committed audit has not drifted
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: goodbar verify . --online
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: goodbar verify .

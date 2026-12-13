@@ -47,8 +47,8 @@ pub fn find_word(text: &str, needle: &str) -> Option<(usize, usize)> {
         let before_ok = text[..start]
             .chars()
             .next_back()
-            .map_or(true, |c| !is_word(c));
-        let after_ok = text[end..].chars().next().map_or(true, |c| !is_word(c));
+            .is_none_or(|c| !is_word(c));
+        let after_ok = text[end..].chars().next().is_none_or(|c| !is_word(c));
         if before_ok && after_ok {
             return Some((start, end));
         }
@@ -168,7 +168,7 @@ fn in_command_position(before: &str) -> bool {
             trimmed[..start]
                 .chars()
                 .next_back()
-                .map_or(true, |c| !is_word(c))
+                .is_none_or(|c| !is_word(c))
         })
     })
 }

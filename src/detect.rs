@@ -139,11 +139,8 @@ fn is_shell_shebang(line: &str) -> bool {
         }
     }
     ["sh", "bash", "zsh", "ksh", "dash"].iter().any(|shell| {
-        rest.strip_prefix(shell).is_some_and(|tail| {
-            tail.chars()
-                .next()
-                .map_or(true, |c| !crate::text::is_word(c))
-        })
+        rest.strip_prefix(shell)
+            .is_some_and(|tail| tail.chars().next().is_none_or(|c| !crate::text::is_word(c)))
     })
 }
 

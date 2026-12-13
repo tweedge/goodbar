@@ -383,9 +383,8 @@ fn list_tools(args: &[String], gaps_only: bool) -> i32 {
             .iter()
             .filter(|t| {
                 t.gap
-                    && language.map_or(true, |l| {
-                        t.languages.contains(&"*") || t.languages.contains(&l)
-                    })
+                    && language
+                        .is_none_or(|l| t.languages.contains(&"*") || t.languages.contains(&l))
             })
             .collect()
     } else {

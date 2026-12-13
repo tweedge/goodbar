@@ -5,7 +5,7 @@ edition = "2021"
 description = "Static audit of a repository's quality gates, for use inside a software factory"
 license = "MIT"
 repository = "https://github.com/tweedge/goodbar"
-rust-version = "1.74"
+rust-version = "1.85"
 
 [[bin]]
 name = "goodbar"

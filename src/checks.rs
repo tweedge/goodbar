@@ -1344,20 +1344,27 @@ fn check_clean_room(ctx: &Context) -> Result {
 // security
 // --------------------------------------------------------------------------
 
-fn check_secret_scanning(ctx: &Context) -> Result {
-    let cid = "secret-scanning";
-    let security = ctx
-        .online
-        .get("repo")
-        .and_then(|r| r.get("security_and_analysis"));
+/// The platform's secret scanning status, as the API reported it. `None` when
+/// the API did not show the setting - which is what a token without admin
+/// access gets - and also when the repository has no such setting.
+fn platform_secret_scanning(online: &Value) -> (Option<&str>, Option<&str>) {
     let status = |key: &str| {
-        security
-            .and_then(|s| s.get(key))
-            .and_then(|v| v.get("status"))
+        online
+            .get("repo")
+            .and_then(|repo| repo.get("security_and_analysis"))
+            .and_then(|security| security.get(key))
+            .and_then(|value| value.get("status"))
             .and_then(Value::as_str)
     };
-    let scanning = status("secret_scanning");
-    let push = status("secret_scanning_push_protection");
+    (
+        status("secret_scanning"),
+        status("secret_scanning_push_protection"),
+    )
+}
+
+fn check_secret_scanning(ctx: &Context) -> Result {
+    let cid = "secret-scanning";
+    let (scanning, push) = platform_secret_scanning(&ctx.online);
     let hits = scan(ctx, SECRET_TOOLS, &actions_named(&["gitleaks"]));
 
     if scanning == Some("enabled") {
@@ -1402,7 +1409,7 @@ fn check_secret_scanning(ctx: &Context) -> Result {
         )
         .remediation(fix.verify(ONLINE));
     }
-    if security.is_none() {
+    if scanning.is_none() {
         // The API hides `security_and_analysis` from tokens without admin
         // access; absent is not the same as disabled.
         return Result::new(
@@ -1433,7 +1440,7 @@ fn pipe_to_shell(line: &str) -> bool {
     ["sh", "bash", "zsh"].iter().any(|shell| {
         after
             .strip_prefix(shell)
-            .is_some_and(|tail| tail.chars().next().map_or(true, |c| !is_word(c)))
+            .is_some_and(|tail| tail.chars().next().is_none_or(|c| !is_word(c)))
     })
 }
 
@@ -1474,7 +1481,7 @@ fn verifies(text: &str) -> bool {
             ["grep", "awk", "read", "cut"].iter().any(|tool| {
                 after
                     .strip_prefix(tool)
-                    .is_some_and(|tail| tail.chars().next().map_or(true, |c| !is_word(c)))
+                    .is_some_and(|tail| tail.chars().next().is_none_or(|c| !is_word(c)))
             })
         })
 }
@@ -2337,6 +2344,26 @@ mod tests {
         let data = serde_json::json!({ "unreadable": ["ruleset 12", "repository settings"] });
         assert_eq!(unreadable(&data), vec!["ruleset 12", "repository settings"]);
         assert!(unreadable(&serde_json::json!({})).is_empty());
+    }
+
+    #[test]
+    fn platform_secret_scanning_distinguishes_hidden_from_disabled() {
+        let hidden = serde_json::json!({ "repo": { "security_and_analysis": null } });
+        assert_eq!(platform_secret_scanning(&hidden), (None, None));
+
+        let missing = serde_json::json!({ "repo": {} });
+        assert_eq!(platform_secret_scanning(&missing), (None, None));
+
+        let disabled = serde_json::json!({
+            "repo": { "security_and_analysis": {
+                "secret_scanning": { "status": "disabled" },
+                "secret_scanning_push_protection": { "status": "disabled" }
+            } }
+        });
+        assert_eq!(
+            platform_secret_scanning(&disabled),
+            (Some("disabled"), Some("disabled"))
+        );
     }
 
     #[test]

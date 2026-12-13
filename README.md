@@ -326,3 +326,7 @@ cargo run -- audit . --write      # refresh .goodbar/audit.json after changing a
 ```
 
 [AGENTS.md](AGENTS.md) lists the conventions and the check that enforces each one.
+
+## License
+
+MIT - see [LICENSE](LICENSE).

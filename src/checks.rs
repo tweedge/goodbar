@@ -1763,8 +1763,8 @@ mod tests {
 
     #[test]
     fn the_shipped_ruleset_meets_the_bar() {
-        let ruleset: Value =
-            serde_json::from_str(include_str!("../rulesets/goodbar.json")).expect("valid JSON");
+        let ruleset: Value = serde_json::from_str(include_str!("../templates/github/ruleset.json"))
+            .expect("valid JSON");
         assert!(ruleset_problems(&[ruleset], "main").is_empty());
     }
 

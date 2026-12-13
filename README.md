@@ -102,14 +102,14 @@ The action builds goodbar from the pinned commit, so no binary is downloaded:
 
 ## Branch protection as a file
 
-goodbar ships a ruleset you can import instead of clicking through settings. [`rulesets/goodbar.json`](rulesets/goodbar.json) is the one for this repository; `goodbar template github/ruleset.json` prints a generic one that requires the `Audit the gates` check.
+goodbar ships a ruleset you can import instead of clicking through settings: `goodbar template github/ruleset.json`. It requires the `Audit the gates` check; add the names of your other required jobs to `required_status_checks` before importing.
 
 Settings > Rules > Rulesets > New ruleset > Import a ruleset > choose the file > Create.
 
 | Rule | Setting | Control it satisfies |
 |---|---|---|
 | `pull_request` | 1 approving review, stale reviews dismissed, code owner review required | `branch-protection`, `codeowners-gates` |
-| `required_status_checks` | the seven jobs of `ci.yml`, `security.yml` and `goodbar.yml`, accepted from GitHub Actions only (`integration_id` 15368) | `branch-protection` |
+| `required_status_checks` | the checks you list, accepted from GitHub Actions only (`integration_id` 15368); the template lists `Audit the gates` | `branch-protection` |
 | `deletion` | the default branch cannot be deleted | `branch-protection` |
 | `non_fast_forward` | no force pushes | `branch-protection` |
 

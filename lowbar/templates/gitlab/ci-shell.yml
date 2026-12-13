@@ -1,0 +1,22 @@
+# GitLab CI fragment for shell scripts. Include from .gitlab-ci.yml:
+#
+#   include:
+#     - local: .gitlab/ci-shell.yml
+
+shell-quality:
+  image: debian:stable-slim
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  before_script:
+    - apt-get update && apt-get install -y shellcheck bats git
+  script:
+    - |
+      set -euo pipefail
+      mapfile -t scripts < <(git ls-files '*.sh' '*.bash' || true)
+      if [ ${#scripts[@]} -gt 0 ]; then shellcheck -S warning "${scripts[@]}"; fi
+      for f in "${scripts[@]}"; do bash -n "$f"; done
+    - |
+      set -euo pipefail
+      if [ -d tests ]; then bats tests/; else echo "no bats tests found"; fi

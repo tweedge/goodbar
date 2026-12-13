@@ -1,0 +1,28 @@
+# GitLab CI fragment for Python. Include from .gitlab-ci.yml:
+#
+#   include:
+#     - local: .gitlab/ci-python.yml
+#
+# or paste the jobs below into .gitlab-ci.yml.
+
+.python-base:
+  image: python:3.12
+  before_script:
+    - python -m pip install --upgrade pip
+    - python -m pip install ruff mypy pytest pip-audit deptry
+    - if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+    - if [ -f requirements-dev.txt ]; then python -m pip install -r requirements-dev.txt; fi
+
+python-quality:
+  extends: .python-base
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - ruff check .
+    - ruff format --check .
+    - mypy .
+    - pytest
+    - pip-audit
+    - deptry .

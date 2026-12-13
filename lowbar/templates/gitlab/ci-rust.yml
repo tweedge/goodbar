@@ -1,0 +1,32 @@
+# GitLab CI fragment for Rust. Include from .gitlab-ci.yml:
+#
+#   include:
+#     - local: .gitlab/ci-rust.yml
+
+.rust-base:
+  image: rust:1.83
+  before_script:
+    - rustup component add clippy rustfmt
+    - cargo --version
+
+rust-quality:
+  extends: .rust-base
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - cargo fmt --all --check
+    - cargo clippy --all-targets --all-features -- -D warnings
+    - cargo build --all-targets --locked
+    - cargo test --all-targets --locked
+
+rust-audit:
+  extends: .rust-base
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - cargo install --locked cargo-audit
+    - cargo audit --deny warnings

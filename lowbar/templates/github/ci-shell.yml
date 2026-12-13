@@ -1,0 +1,56 @@
+name: ci-shell
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install ShellCheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Lint
+        run: |
+          set -euo pipefail
+          mapfile -t scripts < <(git ls-files '*.sh' '*.bash' || true)
+          if [ ${#scripts[@]} -gt 0 ]; then
+            shellcheck -S warning "${scripts[@]}"
+          else
+            echo "no shell scripts found"
+          fi
+
+      - name: Syntax check
+        run: |
+          set -euo pipefail
+          mapfile -t scripts < <(git ls-files '*.sh' '*.bash' || true)
+          for f in "${scripts[@]}"; do
+            bash -n "$f"
+          done
+
+      - name: Test
+        run: |
+          set -euo pipefail
+          if [ -d tests ] && command -v bats >/dev/null 2>&1; then
+            bats tests/
+          elif [ -d tests ]; then
+            sudo apt-get install -y bats
+            bats tests/
+          else
+            echo "no bats tests found"
+          fi

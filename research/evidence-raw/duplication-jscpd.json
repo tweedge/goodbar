@@ -1,0 +1,5091 @@
+{
+  "duplicates": [
+    {
+      "firstFile": {
+        "end": 63,
+        "endLoc": {
+          "column": 18,
+          "line": 63,
+          "position": 2227
+        },
+        "name": "keep-at/.github/workflows/docker.yml",
+        "start": 55,
+        "startLoc": {
+          "column": 8,
+          "line": 55,
+          "position": 1951
+        }
+      },
+      "format": "yaml",
+      "fragment": "        with:\n          context: .\n          platforms: linux/amd64,linux/arm64\n          push: true\n          tags: ${{ steps.meta.outputs.tags }}\n          labels: ${{ steps.meta.outputs.labels }}\n          build-args: |\n            VERSION=${{ github.ref_name }}\n            COMMIT=${{ github.sha }}",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 104,
+        "endLoc": {
+          "column": 15,
+          "line": 104,
+          "position": 3294
+        },
+        "name": "tldr/.github/workflows/release.yml",
+        "start": 96,
+        "startLoc": {
+          "column": 8,
+          "line": 96,
+          "position": 3021
+        }
+      },
+      "tokens": 60
+    },
+    {
+      "firstFile": {
+        "end": 152,
+        "endLoc": {
+          "column": 61,
+          "line": 152,
+          "position": 10974
+        },
+        "name": "keep-at/README.md",
+        "start": 142,
+        "startLoc": {
+          "column": 0,
+          "line": 142,
+          "position": 10066
+        }
+      },
+      "format": "text",
+      "fragment": "keep-at run --api-key 'uid=12345;pass=abcdef...' --storage-location ~/.local/share/keep-at/storage --storage-limit 500G\n```\n\nkeep-at announces to AT's tracker with that passkey so the attribution happens automatically. The key is only ever sent to Academic Torrents' own trackers (`academictorrents.com` and `ipv6.academictorrents.com`); third-party trackers never see it, and keep-at never logs it or writes it into cached torrent files. It's stored owner-only in `<data_dir>/api_key` - never in the config file, so the config stays world-readable for `status` and `hosted-torrents` run as any user (see docs/CONFIG.md).\n\n### Bandwidth limits\n\n*Optional.* By default keep-at transfers as fast as the swarms allow in both directions. On a connection you share with other things - or a seedbox with a monthly transfer quota - cap it globally:\n\n```\nkeep-at run --upload-rate-limit 50M --download-rate-limit 20M --storage-location ~/.local/share/keep-at/storage --storage-limit 500G",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 175,
+        "endLoc": {
+          "column": 61,
+          "line": 175,
+          "position": 21782
+        },
+        "name": "keep-at/docs/CONFIG.md",
+        "start": 157,
+        "startLoc": {
+          "column": 0,
+          "line": 157,
+          "position": 20109
+        }
+      },
+      "tokens": 56
+    },
+    {
+      "firstFile": {
+        "end": 50,
+        "endLoc": {
+          "column": 6,
+          "line": 50,
+          "position": 1430
+        },
+        "name": "keep-at/scripts/install.sh",
+        "start": 17,
+        "startLoc": {
+          "column": 29,
+          "line": 17,
+          "position": 464
+        }
+      },
+      "format": "bash",
+      "fragment": "  echo \"keep-at install: $*\" >&2\n  exit 1\n}\n\nneed() {\n  command -v \"$1\" >/dev/null 2>&1 || die \"this script needs '$1', which isn't on your PATH\"\n}\nneed curl\nneed tar\n\nos=\"$(uname -s)\"\ncase \"$os\" in\n  Linux) os=linux ;;\n  *) die \"unsupported OS '$os' - this script only supports Linux. Download a release manually from https://github.com/${REPO}/releases\" ;;\nesac\n\narch=\"$(uname -m)\"\ncase \"$arch\" in\n  x86_64 | amd64) arch=amd64 ;;\n  aarch64 | arm64) arch=arm64 ;;\n  armv6l | armv7l | arm) arch=arm ;;\n  i386 | i686) arch=386 ;;\n  *) die \"unsupported architecture '$arch'. Download a release manually from https://github.com/${REPO}/releases\" ;;\nesac\n\nif [ \"$VERSION\" = \"latest\" ]; then\n  say \"checking for the latest release...\"\n  version=\"$(curl -fsSL \"https://api.github.com/repos/${REPO}/releases/latest\" | grep -o '\"tag_name\": *\"[^\"]*\"' | head -1 | cut -d '\"' -f4)\"\n  [ -n \"$version\" ] || die \"could not determine the latest release from the GitHub API\"\nelse\n  version=\"$VERSION\"\nfi\n\nasset=\"keep-at_${os}_${arch}.tar.gz\"",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 34,
+      "secondFile": {
+        "end": 50,
+        "endLoc": {
+          "column": 6,
+          "line": 50,
+          "position": 1415
+        },
+        "name": "tldr/scripts/install.sh",
+        "start": 17,
+        "startLoc": {
+          "column": 26,
+          "line": 17,
+          "position": 449
+        }
+      },
+      "tokens": 160
+    },
+    {
+      "firstFile": {
+        "end": 429,
+        "endLoc": {
+          "column": 5,
+          "line": 429,
+          "position": 15513
+        },
+        "name": "keep-at/src/attorrent.rs",
+        "start": 417,
+        "startLoc": {
+          "column": 51,
+          "line": 417,
+          "position": 15077
+        }
+      },
+      "format": "rust",
+      "fragment": "            (b\"length\".as_slice(), bint(len as i64)),\n            (b\"name\".as_slice(), bstr(name.as_bytes())),\n            (b\"piece length\".as_slice(), bint(16384)),\n            (b\"pieces\".as_slice(), bstr(&pieces)),\n        ]);\n        let mut top = vec![b'd'];\n        top.extend_from_slice(&bstr(b\"announce\"));\n        top.extend_from_slice(&bstr(b\"http\"));\n        top.extend_from_slice(&bstr(b\"info\"));\n        top.extend_from_slice(&info);\n        top.push(b'e');\n        top\n    }",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 467,
+        "endLoc": {
+          "column": 5,
+          "line": 467,
+          "position": 16903
+        },
+        "name": "keep-at/src/attorrent.rs",
+        "start": 455,
+        "startLoc": {
+          "column": 39,
+          "line": 455,
+          "position": 16467
+        }
+      },
+      "tokens": 117
+    },
+    {
+      "firstFile": {
+        "end": 467,
+        "endLoc": {
+          "column": 5,
+          "line": 467,
+          "position": 16903
+        },
+        "name": "keep-at/src/attorrent.rs",
+        "start": 451,
+        "startLoc": {
+          "column": 14,
+          "line": 451,
+          "position": 16361
+        }
+      },
+      "format": "rust",
+      "fragment": "            ]));\n        }\n        flist.push(b'e');\n        let info = bdict(&[\n            (b\"files\".as_slice(), flist),\n            (b\"name\".as_slice(), bstr(name.as_bytes())),\n            (b\"piece length\".as_slice(), bint(16384)),\n            (b\"pieces\".as_slice(), bstr(&pieces)),\n        ]);\n        let mut top = vec![b'd'];\n        top.extend_from_slice(&bstr(b\"announce\"));\n        top.extend_from_slice(&bstr(b\"http\"));\n        top.extend_from_slice(&bstr(b\"info\"));\n        top.extend_from_slice(&info);\n        top.push(b'e');\n        top\n    }",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 17,
+      "secondFile": {
+        "end": 514,
+        "endLoc": {
+          "column": 5,
+          "line": 514,
+          "position": 18669
+        },
+        "name": "keep-at/src/attorrent.rs",
+        "start": 498,
+        "startLoc": {
+          "column": 12,
+          "line": 498,
+          "position": 18127
+        }
+      },
+      "tokens": 144
+    },
+    {
+      "firstFile": {
+        "end": 293,
+        "endLoc": {
+          "column": 1,
+          "line": 293,
+          "position": 9622
+        },
+        "name": "keep-at/src/census.rs",
+        "start": 285,
+        "startLoc": {
+          "column": 77,
+          "line": 285,
+          "position": 9370
+        }
+      },
+      "format": "rust",
+      "fragment": "                    return Err(e.context(\"tracker rate-limited during census\"));\n                }\n                last_err = Some(e)\n            }\n            Err(_) => last_err = Some(anyhow::anyhow!(\"scrape timed out\")),\n        }\n    }\n    Err(last_err.unwrap_or_else(|| anyhow::anyhow!(\"no tracker returned scrape data\")))\n}",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 485,
+        "endLoc": {
+          "column": 1,
+          "line": 485,
+          "position": 18800
+        },
+        "name": "keep-at/src/engine/scan.rs",
+        "start": 477,
+        "startLoc": {
+          "column": 69,
+          "line": 477,
+          "position": 18548
+        }
+      },
+      "tokens": 52
+    },
+    {
+      "firstFile": {
+        "end": 1356,
+        "endLoc": {
+          "column": 25,
+          "line": 1356,
+          "position": 58210
+        },
+        "name": "keep-at/src/engine/scan.rs",
+        "start": 1342,
+        "startLoc": {
+          "column": 111,
+          "line": 1342,
+          "position": 57652
+        }
+      },
+      "format": "rust",
+      "fragment": "                            \"discarded {} across {} zero-progress pass{} (attempt {attempts}, untracked ghost)\",\n                            crate::humanize::human_bytes(trip.wasted_bytes as i64),\n                            trip.windows,\n                            if trip.windows == 1 { \"\" } else { \"es\" },\n                        )\n                    },\n                    trip,\n                    now,\n                    cooldown_chrono,\n                    max_retries,\n                );\n                let attempts = q.attempts;\n                let reason = q.reason.clone();\n                let cooldown_until = q.cooldown_until;\n                tracing::error!(",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 15,
+      "secondFile": {
+        "end": 1398,
+        "endLoc": {
+          "column": 21,
+          "line": 1398,
+          "position": 60170
+        },
+        "name": "keep-at/src/engine/scan.rs",
+        "start": 1384,
+        "startLoc": {
+          "column": 90,
+          "line": 1384,
+          "position": 59668
+        }
+      },
+      "tokens": 76
+    },
+    {
+      "firstFile": {
+        "end": 1663,
+        "endLoc": {
+          "column": 25,
+          "line": 1663,
+          "position": 72566
+        },
+        "name": "keep-at/src/engine/scan.rs",
+        "start": 1649,
+        "startLoc": {
+          "column": 28,
+          "line": 1649,
+          "position": 71874
+        }
+      },
+      "format": "rust",
+      "fragment": "                            batch.push(ev);\n                            processed += 1;\n                            if batch.len().is_multiple_of(EVALUATE_CONCURRENCY) {\n                                let ram_bound = held_count >= self.max_torrents;\n                                self.act_on_windowed(\n                                    &batch,\n                                    &mut acted,\n                                    &mut held_count,\n                                    ram_bound,\n                                    seeder_floor,\n                                    &stats,\n                                )\n                                .await;\n                            }\n                        }",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 15,
+      "secondFile": {
+        "end": 1696,
+        "endLoc": {
+          "column": 17,
+          "line": 1696,
+          "position": 74053
+        },
+        "name": "keep-at/src/engine/scan.rs",
+        "start": 1682,
+        "startLoc": {
+          "column": 20,
+          "line": 1682,
+          "position": 73473
+        }
+      },
+      "tokens": 62
+    },
+    {
+      "firstFile": {
+        "end": 2525,
+        "endLoc": {
+          "column": 36,
+          "line": 2525,
+          "position": 108667
+        },
+        "name": "keep-at/src/engine/scan.rs",
+        "start": 2514,
+        "startLoc": {
+          "column": 28,
+          "line": 2514,
+          "position": 108138
+        }
+      },
+      "format": "rust",
+      "fragment": "            let _ = std::fs::remove_file(self.torrent_cache_path(&h.info_hash));\n            if let Err(e) = self.state.remove(&h.info_hash) {\n                tracing::error!(\"failed to drop state for {}: {e:#}\", h.title);\n            } else {\n                removed_any = true;\n                self.history.record(&history::remove_event(\n                    &h.info_hash,\n                    &h.title,\n                    h.size_bytes,\n                    h.last_known_seeders,\n                    &h.storage_location,\n                    history::Cause::DeletedFromCatalog,",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 2700,
+        "endLoc": {
+          "column": 36,
+          "line": 2700,
+          "position": 116965
+        },
+        "name": "keep-at/src/engine/scan.rs",
+        "start": 2689,
+        "startLoc": {
+          "column": 28,
+          "line": 2689,
+          "position": 116436
+        }
+      },
+      "tokens": 94
+    },
+    {
+      "firstFile": {
+        "end": 523,
+        "endLoc": {
+          "column": 74,
+          "line": 523,
+          "position": 18112
+        },
+        "name": "keep-at/src/history.rs",
+        "start": 515,
+        "startLoc": {
+          "column": 37,
+          "line": 515,
+          "position": 17769
+        }
+      },
+      "format": "rust",
+      "fragment": "    let mut pos = complete_len as u64;\n    let mut last_id: Option<(u64, u64)> = None;\n    loop {\n        let meta = std::fs::metadata(&path).ok();\n        if let Some(m) = &meta {\n            use std::os::unix::fs::MetadataExt as _;\n            let id = (m.dev(), m.ino());\n            let len = m.len();\n            // tail -F semantics: Writer::rotate renames the live file and",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 78,
+        "endLoc": {
+          "column": 75,
+          "line": 78,
+          "position": 3340
+        },
+        "name": "keep-at/src/logs.rs",
+        "start": 70,
+        "startLoc": {
+          "column": 48,
+          "line": 70,
+          "position": 2996
+        }
+      },
+      "tokens": 90
+    },
+    {
+      "firstFile": {
+        "end": 539,
+        "endLoc": {
+          "column": 17,
+          "line": 539,
+          "position": 18951
+        },
+        "name": "keep-at/src/history.rs",
+        "start": 531,
+        "startLoc": {
+          "column": 80,
+          "line": 531,
+          "position": 18641
+        }
+      },
+      "format": "rust",
+      "fragment": "                println!(\"--- history rotated; following the new generation ---\");\n                use std::io::Write;\n                std::io::stdout().flush().ok();\n            }\n            last_id = Some(id);\n            if len > pos {\n                let mut f = std::fs::File::open(&path)\n                    .with_context(|| format!(\"reading {}\", path.display()))?;\n                f.seek(std::io::SeekFrom::Start(pos))?;",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 93,
+        "endLoc": {
+          "column": 19,
+          "line": 93,
+          "position": 4121
+        },
+        "name": "keep-at/src/logs.rs",
+        "start": 85,
+        "startLoc": {
+          "column": 72,
+          "line": 85,
+          "position": 3809
+        }
+      },
+      "tokens": 79
+    },
+    {
+      "firstFile": {
+        "end": 52,
+        "endLoc": {
+          "column": 6,
+          "line": 52,
+          "position": 1621
+        },
+        "name": "keep-at/src/netstats.rs",
+        "start": 44,
+        "startLoc": {
+          "column": 73,
+          "line": 44,
+          "position": 1382
+        }
+      },
+      "format": "rust",
+      "fragment": "        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Snapshot::default()),\n        Err(e) => Err(e).with_context(|| format!(\"reading {}\", path.display())),\n        Ok(data) => {\n            serde_json::from_slice(&data).with_context(|| format!(\"parsing {}\", path.display()))\n        }\n    }\n}\n\npub fn save_snapshot(path: &Path, s: &Snapshot) -> Result<()> {",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 134,
+        "endLoc": {
+          "column": 6,
+          "line": 134,
+          "position": 4116
+        },
+        "name": "keep-at/src/netstats.rs",
+        "start": 126,
+        "startLoc": {
+          "column": 77,
+          "line": 126,
+          "position": 3877
+        }
+      },
+      "tokens": 72
+    },
+    {
+      "firstFile": {
+        "end": 420,
+        "endLoc": {
+          "column": 11,
+          "line": 420,
+          "position": 16096
+        },
+        "name": "keep-at/src/state.rs",
+        "start": 408,
+        "startLoc": {
+          "column": 27,
+          "line": 408,
+          "position": 15710
+        }
+      },
+      "format": "rust",
+      "fragment": "            info_hash: \"cc\".to_string(),\n            title: \"t\".to_string(),\n            size_bytes: 10,\n            storage_location: PathBuf::from(\"/loc\"),\n            added_at: Utc::now(),\n            piece_count: 0,\n            last_known_seeders: 0,\n            completed_pieces: 0,\n            last_progress_at: None,\n            last_confirmed_in_catalog_at: None,\n        })\n        .unwrap();\n        let mut st3 = State::load(&path).unwrap();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 632,
+        "endLoc": {
+          "column": 11,
+          "line": 632,
+          "position": 24398
+        },
+        "name": "keep-at/src/state.rs",
+        "start": 620,
+        "startLoc": {
+          "column": 27,
+          "line": 620,
+          "position": 24012
+        }
+      },
+      "tokens": 64
+    },
+    {
+      "firstFile": {
+        "end": 463,
+        "endLoc": {
+          "column": 10,
+          "line": 463,
+          "position": 17730
+        },
+        "name": "keep-at/src/state.rs",
+        "start": 452,
+        "startLoc": {
+          "column": 48,
+          "line": 452,
+          "position": 17331
+        }
+      },
+      "format": "rust",
+      "fragment": "    fn lift_completed_requires_full_verification() {\n        let dir = tempfile::tempdir().unwrap();\n        let path = dir.path().join(\"state.json\");\n        let mut st = State::load(&path).unwrap();\n        let q = Quarantine {\n            title: \"t\".to_string(),\n            reason: \"r\".to_string(),\n            quarantined_at: Utc::now(),\n            cooldown_until: Utc::now(),\n            attempts: 1,\n            wasted_bytes: 1,\n        };",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 661,
+        "endLoc": {
+          "column": 10,
+          "line": 661,
+          "position": 25474
+        },
+        "name": "keep-at/src/state.rs",
+        "start": 650,
+        "startLoc": {
+          "column": 35,
+          "line": 650,
+          "position": 25075
+        }
+      },
+      "tokens": 97
+    },
+    {
+      "firstFile": {
+        "end": 464,
+        "endLoc": {
+          "column": 11,
+          "line": 464,
+          "position": 17742
+        },
+        "name": "keep-at/src/state.rs",
+        "start": 455,
+        "startLoc": {
+          "column": 38,
+          "line": 455,
+          "position": 17472
+        }
+      },
+      "format": "rust",
+      "fragment": "        let mut st = State::load(&path).unwrap();\n        let q = Quarantine {\n            title: \"t\".to_string(),\n            reason: \"r\".to_string(),\n            quarantined_at: Utc::now(),\n            cooldown_until: Utc::now(),\n            attempts: 1,\n            wasted_bytes: 1,\n        };\n        st.quarantine_put(\"aa\".to_string(), q).unwrap();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 640,
+        "endLoc": {
+          "column": 11,
+          "line": 640,
+          "position": 24645
+        },
+        "name": "keep-at/src/state.rs",
+        "start": 630,
+        "startLoc": {
+          "column": 9,
+          "line": 630,
+          "position": 24366
+        }
+      },
+      "tokens": 57
+    },
+    {
+      "firstFile": {
+        "end": 514,
+        "endLoc": {
+          "column": 18,
+          "line": 514,
+          "position": 19774
+        },
+        "name": "keep-at/src/state.rs",
+        "start": 504,
+        "startLoc": {
+          "column": 33,
+          "line": 504,
+          "position": 19446
+        }
+      },
+      "format": "rust",
+      "fragment": "            title: \"t\".to_string(),\n            size_bytes: 100,\n            storage_location: PathBuf::from(\"/loc\"),\n            added_at: Utc::now(),\n            piece_count: 0,\n            last_known_seeders: 0,\n            completed_pieces: 0,\n            last_progress_at: None,\n            last_confirmed_in_catalog_at: None,\n        })\n        .unwrap();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 563,
+        "endLoc": {
+          "column": 22,
+          "line": 563,
+          "position": 21861
+        },
+        "name": "keep-at/src/state.rs",
+        "start": 553,
+        "startLoc": {
+          "column": 41,
+          "line": 553,
+          "position": 21493
+        }
+      },
+      "tokens": 52
+    },
+    {
+      "firstFile": {
+        "end": 37,
+        "endLoc": {
+          "column": 30,
+          "line": 37,
+          "position": 1550
+        },
+        "name": "keep-at/tests/accounting.rs",
+        "start": 25,
+        "startLoc": {
+          "column": 48,
+          "line": 25,
+          "position": 1159
+        }
+      },
+      "format": "rust",
+      "fragment": "        Fixture::new(\"second-60m\", 60_000_000, 1),\n    ];\n    let state = Arc::new(Mutex::new(StubState::default()));\n    let mut raws = Vec::new();\n    for f in &fixtures {\n        raws.push((\n            f.clone(),\n            common::torrent_bytes(f, \"http://127.0.0.1:9/announce\"),\n        ));\n    }\n    let stub = Stub::start(Stub::catalog_xml(&[]), state.clone());\n    let tracker = stub.tracker_url();\n    let mut rows = Vec::new();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 31,
+        "endLoc": {
+          "column": 30,
+          "line": 31,
+          "position": 1120
+        },
+        "name": "keep-at/tests/lifecycle.rs",
+        "start": 19,
+        "startLoc": {
+          "column": 43,
+          "line": 19,
+          "position": 729
+        }
+      },
+      "tokens": 113
+    },
+    {
+      "firstFile": {
+        "end": 43,
+        "endLoc": {
+          "column": 9,
+          "line": 43,
+          "position": 1743
+        },
+        "name": "keep-at/tests/accounting.rs",
+        "start": 26,
+        "startLoc": {
+          "column": 5,
+          "line": 26,
+          "position": 1167
+        }
+      },
+      "format": "rust",
+      "fragment": "    ];\n    let state = Arc::new(Mutex::new(StubState::default()));\n    let mut raws = Vec::new();\n    for f in &fixtures {\n        raws.push((\n            f.clone(),\n            common::torrent_bytes(f, \"http://127.0.0.1:9/announce\"),\n        ));\n    }\n    let stub = Stub::start(Stub::catalog_xml(&[]), state.clone());\n    let tracker = stub.tracker_url();\n    let mut rows = Vec::new();\n    {\n        let mut st = state.lock().unwrap();\n        for (f, _) in &raws {\n            let (hex, _) = st.add(f, &tracker);\n            rows.push((f.title.clone(), hex, f.size));\n        }",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 18,
+      "secondFile": {
+        "end": 131,
+        "endLoc": {
+          "column": 9,
+          "line": 131,
+          "position": 4454
+        },
+        "name": "keep-at/tests/lifecycle.rs",
+        "start": 114,
+        "startLoc": {
+          "column": 18,
+          "line": 114,
+          "position": 3878
+        }
+      },
+      "tokens": 174
+    },
+    {
+      "firstFile": {
+        "end": 50,
+        "endLoc": {
+          "column": 67,
+          "line": 50,
+          "position": 2041
+        },
+        "name": "keep-at/tests/accounting.rs",
+        "start": 33,
+        "startLoc": {
+          "column": 8,
+          "line": 33,
+          "position": 1405
+        }
+      },
+      "format": "rust",
+      "fragment": "        ));\n    }\n    let stub = Stub::start(Stub::catalog_xml(&[]), state.clone());\n    let tracker = stub.tracker_url();\n    let mut rows = Vec::new();\n    {\n        let mut st = state.lock().unwrap();\n        for (f, _) in &raws {\n            let (hex, _) = st.add(f, &tracker);\n            rows.push((f.title.clone(), hex, f.size));\n        }\n    }\n    let (catalog_base, _srv) = common::serve_catalog(Stub::catalog_xml(&rows));\n    std::mem::forget(_srv);\n\n    let data_dir = tempfile::tempdir().unwrap().keep();\n    let storage_dir = tempfile::tempdir().unwrap().keep();\n    let cfg = test_config(data_dir.clone(), storage_dir, test_port(31), 110_000_000);",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 18,
+      "secondFile": {
+        "end": 120,
+        "endLoc": {
+          "column": 67,
+          "line": 120,
+          "position": 4693
+        },
+        "name": "keep-at/tests/live.rs",
+        "start": 103,
+        "startLoc": {
+          "column": 8,
+          "line": 103,
+          "position": 4057
+        }
+      },
+      "tokens": 198
+    },
+    {
+      "firstFile": {
+        "end": 50,
+        "endLoc": {
+          "column": 55,
+          "line": 50,
+          "position": 2029
+        },
+        "name": "keep-at/tests/accounting.rs",
+        "start": 42,
+        "startLoc": {
+          "column": 52,
+          "line": 42,
+          "position": 1731
+        }
+      },
+      "format": "rust",
+      "fragment": "            rows.push((f.title.clone(), hex, f.size));\n        }\n    }\n    let (catalog_base, _srv) = common::serve_catalog(Stub::catalog_xml(&rows));\n    std::mem::forget(_srv);\n\n    let data_dir = tempfile::tempdir().unwrap().keep();\n    let storage_dir = tempfile::tempdir().unwrap().keep();\n    let cfg = test_config(data_dir.clone(), storage_dir, test_port(31), 110_000_000);",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 48,
+        "endLoc": {
+          "column": 19,
+          "line": 48,
+          "position": 1685
+        },
+        "name": "keep-at/tests/lifecycle.rs",
+        "start": 38,
+        "startLoc": {
+          "column": 26,
+          "line": 38,
+          "position": 1370
+        }
+      },
+      "tokens": 85
+    },
+    {
+      "firstFile": {
+        "end": 60,
+        "endLoc": {
+          "column": 24,
+          "line": 60,
+          "position": 2363
+        },
+        "name": "keep-at/tests/accounting.rs",
+        "start": 50,
+        "startLoc": {
+          "column": 83,
+          "line": 50,
+          "position": 2057
+        }
+      },
+      "format": "rust",
+      "fragment": "    let cfg = test_config(data_dir.clone(), storage_dir, test_port(31), 110_000_000);\n    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&catalog_base, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan\", engine.scan_once())\n        .await\n        .expect(\"scan\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 130,
+        "endLoc": {
+          "column": 24,
+          "line": 130,
+          "position": 5011
+        },
+        "name": "keep-at/tests/live.rs",
+        "start": 120,
+        "startLoc": {
+          "column": 79,
+          "line": 120,
+          "position": 4705
+        }
+      },
+      "tokens": 66
+    },
+    {
+      "firstFile": {
+        "end": 63,
+        "endLoc": {
+          "column": 38,
+          "line": 63,
+          "position": 2429
+        },
+        "name": "keep-at/tests/accounting.rs",
+        "start": 54,
+        "startLoc": {
+          "column": 81,
+          "line": 54,
+          "position": 2210
+        }
+      },
+      "format": "rust",
+      "fragment": "        keep_at::engine::Engine::new_with_options(cfg, test_options(&catalog_base, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan\", engine.scan_once())\n        .await\n        .expect(\"scan\");\n    engine.close().await;\n\n    let held = engine.held_torrents();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 761,
+        "endLoc": {
+          "column": 38,
+          "line": 761,
+          "position": 28788
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 752,
+        "startLoc": {
+          "column": 73,
+          "line": 752,
+          "position": 28569
+        }
+      },
+      "tokens": 54
+    },
+    {
+      "firstFile": {
+        "end": 85,
+        "endLoc": {
+          "column": 26,
+          "line": 85,
+          "position": 3108
+        },
+        "name": "keep-at/tests/catalog_collapse.rs",
+        "start": 76,
+        "startLoc": {
+          "column": 12,
+          "line": 76,
+          "position": 2869
+        }
+      },
+      "format": "rust",
+      "fragment": "        port,\n        1 << 30,\n    );\n    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&catalog_base, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 47,
+        "endLoc": {
+          "column": 26,
+          "line": 47,
+          "position": 1873
+        },
+        "name": "keep-at/tests/trackers.rs",
+        "start": 38,
+        "startLoc": {
+          "column": 21,
+          "line": 38,
+          "position": 1634
+        }
+      },
+      "tokens": 52
+    },
+    {
+      "firstFile": {
+        "end": 86,
+        "endLoc": {
+          "column": 21,
+          "line": 86,
+          "position": 3130
+        },
+        "name": "keep-at/tests/catalog_collapse.rs",
+        "start": 78,
+        "startLoc": {
+          "column": 4,
+          "line": 78,
+          "position": 2892
+        }
+      },
+      "format": "rust",
+      "fragment": "    );\n    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&catalog_base, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(120, \"scan 1\", engine.scan_once())",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 129,
+        "endLoc": {
+          "column": 21,
+          "line": 129,
+          "position": 5173
+        },
+        "name": "keep-at/tests/trackers.rs",
+        "start": 121,
+        "startLoc": {
+          "column": 79,
+          "line": 121,
+          "position": 4935
+        }
+      },
+      "tokens": 50
+    },
+    {
+      "firstFile": {
+        "end": 98,
+        "endLoc": {
+          "column": 7,
+          "line": 98,
+          "position": 4025
+        },
+        "name": "keep-at/tests/common/mod.rs",
+        "start": 86,
+        "startLoc": {
+          "column": 4,
+          "line": 86,
+          "position": 3719
+        }
+      },
+      "format": "rust",
+      "fragment": "    let safe_title: String = fixture\n        .title\n        .chars()\n        .map(|c| {\n            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {\n                c\n            } else {\n                '_'\n            }\n        })\n        .collect();\n    let name = format!(\"{safe_title}.bin\");\n    let files = fixture.file_count.max(1);",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 205,
+        "endLoc": {
+          "column": 7,
+          "line": 205,
+          "position": 7981
+        },
+        "name": "keep-at/tests/common/mod.rs",
+        "start": 193,
+        "startLoc": {
+          "column": 4,
+          "line": 193,
+          "position": 7675
+        }
+      },
+      "tokens": 61
+    },
+    {
+      "firstFile": {
+        "end": 109,
+        "endLoc": {
+          "column": 5,
+          "line": 109,
+          "position": 4474
+        },
+        "name": "keep-at/tests/common/mod.rs",
+        "start": 101,
+        "startLoc": {
+          "column": 67,
+          "line": 101,
+          "position": 4183
+        }
+      },
+      "format": "rust",
+      "fragment": "            (b\"length\".as_slice(), bencode_int(fixture.size as i64)),\n            (b\"name\".as_slice(), bencode_str(name.as_bytes())),\n            (\n                b\"piece length\".as_slice(),\n                bencode_int(fixture.piece_len.max(1) as i64),\n            ),\n            (b\"pieces\".as_slice(), bencode_raw(&vec![0u8; pieces_len])),\n        ])\n    } else {",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 143,
+        "endLoc": {
+          "column": 5,
+          "line": 143,
+          "position": 5820
+        },
+        "name": "keep-at/tests/common/mod.rs",
+        "start": 135,
+        "startLoc": {
+          "column": 44,
+          "line": 135,
+          "position": 5529
+        }
+      },
+      "tokens": 69
+    },
+    {
+      "firstFile": {
+        "end": 31,
+        "endLoc": {
+          "column": 30,
+          "line": 31,
+          "position": 1120
+        },
+        "name": "keep-at/tests/lifecycle.rs",
+        "start": 19,
+        "startLoc": {
+          "column": 36,
+          "line": 19,
+          "position": 722
+        }
+      },
+      "format": "rust",
+      "fragment": "        Fixture::new(\"resume-b\", 100_000, 3),\n    ];\n    let state = Arc::new(Mutex::new(StubState::default()));\n    let mut raws = Vec::new();\n    for f in &fixtures {\n        raws.push((\n            f.clone(),\n            common::torrent_bytes(f, \"http://127.0.0.1:9/announce\"),\n        ));\n    }\n    let stub = Stub::start(Stub::catalog_xml(&[]), state.clone());\n    let tracker = stub.tracker_url();\n    let mut rows = Vec::new();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 107,
+        "endLoc": {
+          "column": 30,
+          "line": 107,
+          "position": 4202
+        },
+        "name": "keep-at/tests/live.rs",
+        "start": 95,
+        "startLoc": {
+          "column": 34,
+          "line": 95,
+          "position": 3804
+        }
+      },
+      "tokens": 116
+    },
+    {
+      "firstFile": {
+        "end": 120,
+        "endLoc": {
+          "column": 67,
+          "line": 120,
+          "position": 4693
+        },
+        "name": "keep-at/tests/live.rs",
+        "start": 95,
+        "startLoc": {
+          "column": 29,
+          "line": 95,
+          "position": 3799
+        }
+      },
+      "format": "rust",
+      "fragment": "        Fixture::new(\"live-b\", 200_000, 3),\n    ];\n    let state = Arc::new(Mutex::new(StubState::default()));\n    let mut raws = Vec::new();\n    for f in &fixtures {\n        raws.push((\n            f.clone(),\n            common::torrent_bytes(f, \"http://127.0.0.1:9/announce\"),\n        ));\n    }\n    let stub = Stub::start(Stub::catalog_xml(&[]), state.clone());\n    let tracker = stub.tracker_url();\n    let mut rows = Vec::new();\n    {\n        let mut st = state.lock().unwrap();\n        for (f, _) in &raws {\n            let (hex, _) = st.add(f, &tracker);\n            rows.push((f.title.clone(), hex, f.size));\n        }\n    }\n    let (catalog_base, _srv) = common::serve_catalog(Stub::catalog_xml(&rows));\n    std::mem::forget(_srv);\n\n    let data_dir = tempfile::tempdir().unwrap().keep();\n    let storage_dir = tempfile::tempdir().unwrap().keep();\n    let cfg = test_config(data_dir.clone(), storage_dir, test_port(61), 1 << 30);",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 26,
+      "secondFile": {
+        "end": 229,
+        "endLoc": {
+          "column": 67,
+          "line": 229,
+          "position": 9262
+        },
+        "name": "keep-at/tests/live.rs",
+        "start": 204,
+        "startLoc": {
+          "column": 29,
+          "line": 204,
+          "position": 8368
+        }
+      },
+      "tokens": 267
+    },
+    {
+      "firstFile": {
+        "end": 128,
+        "endLoc": {
+          "column": 17,
+          "line": 128,
+          "position": 4939
+        },
+        "name": "keep-at/tests/live.rs",
+        "start": 120,
+        "startLoc": {
+          "column": 74,
+          "line": 120,
+          "position": 4700
+        }
+      },
+      "format": "rust",
+      "fragment": "    let cfg = test_config(data_dir.clone(), storage_dir, test_port(61), 1 << 30);\n    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&catalog_base, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan\", engine.scan_once())",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 129,
+        "endLoc": {
+          "column": 17,
+          "line": 129,
+          "position": 5169
+        },
+        "name": "keep-at/tests/trackers.rs",
+        "start": 121,
+        "startLoc": {
+          "column": 74,
+          "line": 121,
+          "position": 4930
+        }
+      },
+      "tokens": 51
+    },
+    {
+      "firstFile": {
+        "end": 39,
+        "endLoc": {
+          "column": 18,
+          "line": 39,
+          "position": 1551
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 24,
+        "startLoc": {
+          "column": 34,
+          "line": 24,
+          "position": 1053
+        }
+      },
+      "format": "rust",
+      "fragment": "    let fx = Fixture::new(\"doomed\", 200_000, 1);\n    let (stub, _cat, hexes) = setup(std::slice::from_ref(&fx));\n    let hex = hexes[0].clone();\n\n    let data_dir = tempfile::tempdir().unwrap().keep();\n    let storage_dir = tempfile::tempdir().unwrap().keep();\n    let (cat1, _s1) = common::serve_catalog(Stub::catalog_xml(&[(\n        fx.title.clone(),\n        hex.clone(),\n        fx.size,\n    )]));\n    std::mem::forget(_s1);\n    let mut cfg = test_config(\n        data_dir.clone(),\n        storage_dir.clone(),\n        test_port(41),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 16,
+      "secondFile": {
+        "end": 144,
+        "endLoc": {
+          "column": 18,
+          "line": 144,
+          "position": 5104
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 129,
+        "startLoc": {
+          "column": 35,
+          "line": 129,
+          "position": 4606
+        }
+      },
+      "tokens": 153
+    },
+    {
+      "firstFile": {
+        "end": 36,
+        "endLoc": {
+          "column": 7,
+          "line": 36,
+          "position": 1454
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 24,
+        "startLoc": {
+          "column": 34,
+          "line": 24,
+          "position": 1053
+        }
+      },
+      "format": "rust",
+      "fragment": "    let fx = Fixture::new(\"doomed\", 200_000, 1);\n    let (stub, _cat, hexes) = setup(std::slice::from_ref(&fx));\n    let hex = hexes[0].clone();\n\n    let data_dir = tempfile::tempdir().unwrap().keep();\n    let storage_dir = tempfile::tempdir().unwrap().keep();\n    let (cat1, _s1) = common::serve_catalog(Stub::catalog_xml(&[(\n        fx.title.clone(),\n        hex.clone(),\n        fx.size,\n    )]));\n    std::mem::forget(_s1);\n    let mut cfg = test_config(",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 224,
+        "endLoc": {
+          "column": 11,
+          "line": 224,
+          "position": 7962
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 212,
+        "startLoc": {
+          "column": 48,
+          "line": 212,
+          "position": 7517
+        }
+      },
+      "tokens": 134
+    },
+    {
+      "firstFile": {
+        "end": 36,
+        "endLoc": {
+          "column": 7,
+          "line": 36,
+          "position": 1454
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 24,
+        "startLoc": {
+          "column": 34,
+          "line": 24,
+          "position": 1053
+        }
+      },
+      "format": "rust",
+      "fragment": "    let fx = Fixture::new(\"doomed\", 200_000, 1);\n    let (stub, _cat, hexes) = setup(std::slice::from_ref(&fx));\n    let hex = hexes[0].clone();\n\n    let data_dir = tempfile::tempdir().unwrap().keep();\n    let storage_dir = tempfile::tempdir().unwrap().keep();\n    let (cat1, _s1) = common::serve_catalog(Stub::catalog_xml(&[(\n        fx.title.clone(),\n        hex.clone(),\n        fx.size,\n    )]));\n    std::mem::forget(_s1);\n    let mut cfg = test_config(",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 325,
+        "endLoc": {
+          "column": 7,
+          "line": 325,
+          "position": 11908
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 313,
+        "startLoc": {
+          "column": 42,
+          "line": 313,
+          "position": 11507
+        }
+      },
+      "tokens": 134
+    },
+    {
+      "firstFile": {
+        "end": 54,
+        "endLoc": {
+          "column": 46,
+          "line": 54,
+          "position": 2048
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 43,
+        "startLoc": {
+          "column": 4,
+          "line": 43,
+          "position": 1644
+        }
+      },
+      "format": "rust",
+      "fragment": "    cfg.scan.stall_eviction_timeout = Duration::from_secs(1);\n    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan 1\", engine.scan_once())\n        .await\n        .expect(\"scan 1\");\n    assert_eq!(engine.held_torrents().len(), 1, \"phase 1 holds it\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 158,
+        "endLoc": {
+          "column": 46,
+          "line": 158,
+          "position": 5541
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 147,
+        "startLoc": {
+          "column": 4,
+          "line": 147,
+          "position": 5137
+        }
+      },
+      "tokens": 92
+    },
+    {
+      "firstFile": {
+        "end": 54,
+        "endLoc": {
+          "column": 46,
+          "line": 54,
+          "position": 2048
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 43,
+        "startLoc": {
+          "column": 59,
+          "line": 43,
+          "position": 1699
+        }
+      },
+      "format": "rust",
+      "fragment": "    cfg.scan.stall_eviction_timeout = Duration::from_secs(1);\n    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan 1\", engine.scan_once())\n        .await\n        .expect(\"scan 1\");\n    assert_eq!(engine.held_torrents().len(), 1, \"phase 1 holds it\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 240,
+        "endLoc": {
+          "column": 50,
+          "line": 240,
+          "position": 8522
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 229,
+        "startLoc": {
+          "column": 8,
+          "line": 229,
+          "position": 8129
+        }
+      },
+      "tokens": 80
+    },
+    {
+      "firstFile": {
+        "end": 53,
+        "endLoc": {
+          "column": 26,
+          "line": 53,
+          "position": 2001
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 43,
+        "startLoc": {
+          "column": 60,
+          "line": 43,
+          "position": 1700
+        }
+      },
+      "format": "rust",
+      "fragment": "    cfg.scan.stall_eviction_timeout = Duration::from_secs(1);\n    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan 1\", engine.scan_once())\n        .await\n        .expect(\"scan 1\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 59,
+        "endLoc": {
+          "column": 26,
+          "line": 59,
+          "position": 2253
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 49,
+        "startLoc": {
+          "column": 32,
+          "line": 49,
+          "position": 1952
+        }
+      },
+      "tokens": 65
+    },
+    {
+      "firstFile": {
+        "end": 54,
+        "endLoc": {
+          "column": 44,
+          "line": 54,
+          "position": 2046
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 43,
+        "startLoc": {
+          "column": 60,
+          "line": 43,
+          "position": 1700
+        }
+      },
+      "format": "rust",
+      "fragment": "    cfg.scan.stall_eviction_timeout = Duration::from_secs(1);\n    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan 1\", engine.scan_once())\n        .await\n        .expect(\"scan 1\");\n    assert_eq!(engine.held_torrents().len(), 1, \"phase 1 holds it\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 339,
+        "endLoc": {
+          "column": 44,
+          "line": 339,
+          "position": 12580
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 328,
+        "startLoc": {
+          "column": 29,
+          "line": 328,
+          "position": 12234
+        }
+      },
+      "tokens": 78
+    },
+    {
+      "firstFile": {
+        "end": 56,
+        "endLoc": {
+          "column": 28,
+          "line": 56,
+          "position": 2141
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 47,
+        "startLoc": {
+          "column": 75,
+          "line": 47,
+          "position": 1846
+        }
+      },
+      "format": "rust",
+      "fragment": "        keep_at::engine::Engine::new_with_options(cfg, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan 1\", engine.scan_once())\n        .await\n        .expect(\"scan 1\");\n    assert_eq!(engine.held_torrents().len(), 1, \"phase 1 holds it\");\n    let out_dir = storage_dir.join(&hex);\n    assert!(out_dir.exists(), \"output dir exists\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 459,
+        "endLoc": {
+          "column": 28,
+          "line": 459,
+          "position": 16636
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 450,
+        "startLoc": {
+          "column": 75,
+          "line": 450,
+          "position": 16341
+        }
+      },
+      "tokens": 73
+    },
+    {
+      "firstFile": {
+        "end": 95,
+        "endLoc": {
+          "column": 40,
+          "line": 95,
+          "position": 3405
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 86,
+        "startLoc": {
+          "column": 74,
+          "line": 86,
+          "position": 3177
+        }
+      },
+      "format": "rust",
+      "fragment": "        keep_at::engine::Engine::new_with_options(cfg2, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine2 new\");\n    with_timeout(180, \"scan 2\", engine2.scan_once())\n        .await\n        .expect(\"scan 2\");\n    engine2.close().await;\n\n    let held2 = engine2.held_torrents();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 272,
+        "endLoc": {
+          "column": 44,
+          "line": 272,
+          "position": 9850
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 263,
+        "startLoc": {
+          "column": 78,
+          "line": 263,
+          "position": 9590
+        }
+      },
+      "tokens": 54
+    },
+    {
+      "firstFile": {
+        "end": 97,
+        "endLoc": {
+          "column": 49,
+          "line": 97,
+          "position": 3468
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 86,
+        "startLoc": {
+          "column": 74,
+          "line": 86,
+          "position": 3177
+        }
+      },
+      "format": "rust",
+      "fragment": "        keep_at::engine::Engine::new_with_options(cfg2, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine2 new\");\n    with_timeout(180, \"scan 2\", engine2.scan_once())\n        .await\n        .expect(\"scan 2\");\n    engine2.close().await;\n\n    let held2 = engine2.held_torrents();\n    assert!(\n        held2.iter().all(|t| t.info_hash != hex),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 495,
+        "endLoc": {
+          "column": 49,
+          "line": 495,
+          "position": 17777
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 484,
+        "startLoc": {
+          "column": 74,
+          "line": 484,
+          "position": 17486
+        }
+      },
+      "tokens": 76
+    },
+    {
+      "firstFile": {
+        "end": 97,
+        "endLoc": {
+          "column": 21,
+          "line": 97,
+          "position": 3440
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 86,
+        "startLoc": {
+          "column": 91,
+          "line": 86,
+          "position": 3194
+        }
+      },
+      "format": "rust",
+      "fragment": "        keep_at::engine::Engine::new_with_options(cfg2, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine2 new\");\n    with_timeout(180, \"scan 2\", engine2.scan_once())\n        .await\n        .expect(\"scan 2\");\n    engine2.close().await;\n\n    let held2 = engine2.held_torrents();\n    assert!(\n        held2.iter().all(|t| t.info_hash != hex),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 284,
+        "endLoc": {
+          "column": 21,
+          "line": 284,
+          "position": 11315
+        },
+        "name": "keep-at/tests/scan_gate.rs",
+        "start": 273,
+        "startLoc": {
+          "column": 8,
+          "line": 273,
+          "position": 11069
+        }
+      },
+      "tokens": 57
+    },
+    {
+      "firstFile": {
+        "end": 97,
+        "endLoc": {
+          "column": 21,
+          "line": 97,
+          "position": 3440
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 86,
+        "startLoc": {
+          "column": 81,
+          "line": 86,
+          "position": 3184
+        }
+      },
+      "format": "rust",
+      "fragment": "        keep_at::engine::Engine::new_with_options(cfg2, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine2 new\");\n    with_timeout(180, \"scan 2\", engine2.scan_once())\n        .await\n        .expect(\"scan 2\");\n    engine2.close().await;\n\n    let held2 = engine2.held_torrents();\n    assert!(\n        held2.iter().all(|t| t.info_hash != hex),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 401,
+        "endLoc": {
+          "column": 21,
+          "line": 401,
+          "position": 16038
+        },
+        "name": "keep-at/tests/scan_gate.rs",
+        "start": 390,
+        "startLoc": {
+          "column": 82,
+          "line": 390,
+          "position": 15782
+        }
+      },
+      "tokens": 60
+    },
+    {
+      "firstFile": {
+        "end": 155,
+        "endLoc": {
+          "column": 21,
+          "line": 155,
+          "position": 5422
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 144,
+        "startLoc": {
+          "column": 20,
+          "line": 144,
+          "position": 5106
+        }
+      },
+      "format": "rust",
+      "fragment": "        test_port(43),\n        1 << 30,\n    );\n    cfg.scan.stall_eviction_timeout = Duration::from_secs(1);\n    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan 1\", engine.scan_once())",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 594,
+        "endLoc": {
+          "column": 21,
+          "line": 594,
+          "position": 22090
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 583,
+        "startLoc": {
+          "column": 20,
+          "line": 583,
+          "position": 21774
+        }
+      },
+      "tokens": 71
+    },
+    {
+      "firstFile": {
+        "end": 159,
+        "endLoc": {
+          "column": 25,
+          "line": 159,
+          "position": 5569
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 151,
+        "startLoc": {
+          "column": 76,
+          "line": 151,
+          "position": 5340
+        }
+      },
+      "format": "rust",
+      "fragment": "        keep_at::engine::Engine::new_with_options(cfg, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan 1\", engine.scan_once())\n        .await\n        .expect(\"scan 1\");\n    assert_eq!(engine.held_torrents().len(), 1);\n    engine.close().await;",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 241,
+        "endLoc": {
+          "column": 29,
+          "line": 241,
+          "position": 8554
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 233,
+        "startLoc": {
+          "column": 80,
+          "line": 233,
+          "position": 8293
+        }
+      },
+      "tokens": 59
+    },
+    {
+      "firstFile": {
+        "end": 159,
+        "endLoc": {
+          "column": 25,
+          "line": 159,
+          "position": 5569
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 151,
+        "startLoc": {
+          "column": 76,
+          "line": 151,
+          "position": 5340
+        }
+      },
+      "format": "rust",
+      "fragment": "        keep_at::engine::Engine::new_with_options(cfg, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan 1\", engine.scan_once())\n        .await\n        .expect(\"scan 1\");\n    assert_eq!(engine.held_torrents().len(), 1);\n    engine.close().await;",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 222,
+        "endLoc": {
+          "column": 25,
+          "line": 222,
+          "position": 7929
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 214,
+        "startLoc": {
+          "column": 76,
+          "line": 214,
+          "position": 7700
+        }
+      },
+      "tokens": 59
+    },
+    {
+      "firstFile": {
+        "end": 227,
+        "endLoc": {
+          "column": 22,
+          "line": 227,
+          "position": 8067
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 218,
+        "startLoc": {
+          "column": 24,
+          "line": 218,
+          "position": 7784
+        }
+      },
+      "format": "rust",
+      "fragment": "        let (cat1, _s1) = common::serve_catalog(Stub::catalog_xml(&[(\n            fx.title.clone(),\n            hex.clone(),\n            fx.size,\n        )]));\n        std::mem::forget(_s1);\n        let cfg = test_config(\n            data_dir.clone(),\n            storage_dir.clone(),\n            test_port(if preserve { 45 } else { 46 }),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 328,
+        "endLoc": {
+          "column": 18,
+          "line": 328,
+          "position": 12001
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 319,
+        "startLoc": {
+          "column": 20,
+          "line": 319,
+          "position": 11754
+        }
+      },
+      "tokens": 67
+    },
+    {
+      "firstFile": {
+        "end": 241,
+        "endLoc": {
+          "column": 29,
+          "line": 241,
+          "position": 8554
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 227,
+        "startLoc": {
+          "column": 52,
+          "line": 227,
+          "position": 8097
+        }
+      },
+      "format": "rust",
+      "fragment": "            test_port(if preserve { 45 } else { 46 }),\n            1 << 30,\n        );\n        let mut engine = with_timeout(\n            60,\n            \"engine new\",\n            keep_at::engine::Engine::new_with_options(cfg, test_options(&cat1, &stub.base_url)),\n        )\n        .await\n        .expect(\"engine new\");\n        with_timeout(180, \"scan 1\", engine.scan_once())\n            .await\n            .expect(\"scan 1\");\n        assert_eq!(engine.held_torrents().len(), 1);\n        engine.close().await;",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 15,
+      "secondFile": {
+        "end": 342,
+        "endLoc": {
+          "column": 25,
+          "line": 342,
+          "position": 12404
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 328,
+        "startLoc": {
+          "column": 20,
+          "line": 328,
+          "position": 12003
+        }
+      },
+      "tokens": 97
+    },
+    {
+      "firstFile": {
+        "end": 272,
+        "endLoc": {
+          "column": 17,
+          "line": 272,
+          "position": 9823
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 259,
+        "startLoc": {
+          "column": 60,
+          "line": 259,
+          "position": 9427
+        }
+      },
+      "format": "rust",
+      "fragment": "        cfg2.scan.vanished_eviction_timeout = Duration::ZERO;\n        let mut engine2 = with_timeout(\n            60,\n            \"engine2 new\",\n            keep_at::engine::Engine::new_with_options(cfg2, test_options(&cat2, &stub.base_url)),\n        )\n        .await\n        .expect(\"engine2 new\");\n        with_timeout(180, \"scan 2\", engine2.scan_once())\n            .await\n            .expect(\"scan 2\");\n        engine2.close().await;\n\n        let held2 = engine2.held_torrents();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 14,
+      "secondFile": {
+        "end": 250,
+        "endLoc": {
+          "column": 13,
+          "line": 250,
+          "position": 8823
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 237,
+        "startLoc": {
+          "column": 33,
+          "line": 237,
+          "position": 8475
+        }
+      },
+      "tokens": 75
+    },
+    {
+      "firstFile": {
+        "end": 269,
+        "endLoc": {
+          "column": 30,
+          "line": 269,
+          "position": 9773
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 259,
+        "startLoc": {
+          "column": 60,
+          "line": 259,
+          "position": 9427
+        }
+      },
+      "format": "rust",
+      "fragment": "        cfg2.scan.vanished_eviction_timeout = Duration::ZERO;\n        let mut engine2 = with_timeout(\n            60,\n            \"engine2 new\",\n            keep_at::engine::Engine::new_with_options(cfg2, test_options(&cat2, &stub.base_url)),\n        )\n        .await\n        .expect(\"engine2 new\");\n        with_timeout(180, \"scan 2\", engine2.scan_once())\n            .await\n            .expect(\"scan 2\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 369,
+        "endLoc": {
+          "column": 26,
+          "line": 369,
+          "position": 13685
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 359,
+        "startLoc": {
+          "column": 30,
+          "line": 359,
+          "position": 13379
+        }
+      },
+      "tokens": 65
+    },
+    {
+      "firstFile": {
+        "end": 272,
+        "endLoc": {
+          "column": 17,
+          "line": 272,
+          "position": 9823
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 260,
+        "startLoc": {
+          "column": 8,
+          "line": 260,
+          "position": 9437
+        }
+      },
+      "format": "rust",
+      "fragment": "        let mut engine2 = with_timeout(\n            60,\n            \"engine2 new\",\n            keep_at::engine::Engine::new_with_options(cfg2, test_options(&cat2, &stub.base_url)),\n        )\n        .await\n        .expect(\"engine2 new\");\n        with_timeout(180, \"scan 2\", engine2.scan_once())\n            .await\n            .expect(\"scan 2\");\n        engine2.close().await;\n\n        let held2 = engine2.held_torrents();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 130,
+        "endLoc": {
+          "column": 13,
+          "line": 130,
+          "position": 4622
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 118,
+        "startLoc": {
+          "column": 4,
+          "line": 118,
+          "position": 4280
+        }
+      },
+      "tokens": 74
+    },
+    {
+      "firstFile": {
+        "end": 506,
+        "endLoc": {
+          "column": 48,
+          "line": 506,
+          "position": 18269
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 498,
+        "startLoc": {
+          "column": 59,
+          "line": 498,
+          "position": 17914
+        }
+      },
+      "format": "rust",
+      "fragment": "    assert!(!out_dir.exists(), \"evicted output dir removed\");\n    let (events, skipped) = keep_at::history::read_events(&data_dir.join(\"history.jsonl\"));\n    assert_eq!(skipped, 0);\n    let drops: Vec<&keep_at::history::Event> = events\n        .iter()\n        .filter(|e| matches!(e, keep_at::history::Event::Remove { .. }))\n        .collect();\n    match drops[0] {\n        keep_at::history::Event::Remove { cause, reason, .. } => {",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 773,
+        "endLoc": {
+          "column": 48,
+          "line": 773,
+          "position": 29290
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 765,
+        "startLoc": {
+          "column": 4,
+          "line": 765,
+          "position": 28935
+        }
+      },
+      "tokens": 105
+    },
+    {
+      "firstFile": {
+        "end": 540,
+        "endLoc": {
+          "column": 7,
+          "line": 540,
+          "position": 19854
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 531,
+        "startLoc": {
+          "column": 4,
+          "line": 531,
+          "position": 19474
+        }
+      },
+      "format": "rust",
+      "fragment": "    let content: Vec<u8> = (0..fx.size).map(|i| (i % 251) as u8).collect();\n    let raw = common::torrent_bytes_with_real_pieces(&fx, &stub.tracker_url(), &content);\n    let hex = common::torrent_info_hash(&raw);\n    {\n        let mut st = stub.state.lock().unwrap();\n        st.torrents.insert(hex.clone(), raw.clone());\n        st.scrapes.insert(hex.clone(), (1, 0));\n    }\n\n    let data_dir = tempfile::tempdir().unwrap().keep();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 638,
+        "endLoc": {
+          "column": 7,
+          "line": 638,
+          "position": 24108
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 630,
+        "startLoc": {
+          "column": 4,
+          "line": 630,
+          "position": 23729
+        }
+      },
+      "tokens": 124
+    },
+    {
+      "firstFile": {
+        "end": 572,
+        "endLoc": {
+          "column": 34,
+          "line": 572,
+          "position": 21434
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 558,
+        "startLoc": {
+          "column": 58,
+          "line": 558,
+          "position": 20768
+        }
+      },
+      "format": "rust",
+      "fragment": "    std::fs::write(out_dir.join(\"complete-and-healthy.bin\"), &content).unwrap();\n    let cache_dir = data_dir.join(\"torrent-cache\");\n    std::fs::create_dir_all(&cache_dir).unwrap();\n    std::fs::write(cache_dir.join(format!(\"{hex}.torrent\")), &raw).unwrap();\n    {\n        let mut st =\n            keep_at::state::State::load(&data_dir.join(\"state.json\")).expect(\"state loads\");\n        st.put(keep_at::state::Torrent {\n            info_hash: hex.clone(),\n            title: fx.title.clone(),\n            size_bytes: fx.size,\n            storage_location: storage_dir.clone(),\n            added_at: chrono::Utc::now() - chrono::Duration::try_hours(3).unwrap(),\n            piece_count: 1,\n            last_known_seeders: 1,",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 15,
+      "secondFile": {
+        "end": 663,
+        "endLoc": {
+          "column": 34,
+          "line": 663,
+          "position": 25193
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 649,
+        "startLoc": {
+          "column": 53,
+          "line": 649,
+          "position": 24527
+        }
+      },
+      "tokens": 172
+    },
+    {
+      "firstFile": {
+        "end": 571,
+        "endLoc": {
+          "column": 24,
+          "line": 571,
+          "position": 21396
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 562,
+        "startLoc": {
+          "column": 4,
+          "line": 562,
+          "position": 20974
+        }
+      },
+      "format": "rust",
+      "fragment": "    {\n        let mut st =\n            keep_at::state::State::load(&data_dir.join(\"state.json\")).expect(\"state loads\");\n        st.put(keep_at::state::Torrent {\n            info_hash: hex.clone(),\n            title: fx.title.clone(),\n            size_bytes: fx.size,\n            storage_location: storage_dir.clone(),\n            added_at: chrono::Utc::now() - chrono::Duration::try_hours(3).unwrap(),\n            piece_count: 1,",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 733,
+        "endLoc": {
+          "column": 24,
+          "line": 733,
+          "position": 27966
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 724,
+        "startLoc": {
+          "column": 4,
+          "line": 724,
+          "position": 27544
+        }
+      },
+      "tokens": 103
+    },
+    {
+      "firstFile": {
+        "end": 577,
+        "endLoc": {
+          "column": 9,
+          "line": 577,
+          "position": 21640
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 569,
+        "startLoc": {
+          "column": 47,
+          "line": 569,
+          "position": 21284
+        }
+      },
+      "format": "rust",
+      "fragment": "            storage_location: storage_dir.clone(),\n            added_at: chrono::Utc::now() - chrono::Duration::try_hours(3).unwrap(),\n            piece_count: 1,\n            last_known_seeders: 1,\n            completed_pieces: fx.size,\n            last_progress_at: Some(chrono::Utc::now() - chrono::Duration::try_hours(2).unwrap()),\n            last_confirmed_in_catalog_at: None,\n        })\n        .expect(\"state put\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 96,
+        "endLoc": {
+          "column": 5,
+          "line": 96,
+          "position": 4210
+        },
+        "name": "keep-at/tests/quarantine.rs",
+        "start": 88,
+        "startLoc": {
+          "column": 49,
+          "line": 88,
+          "position": 3886
+        }
+      },
+      "tokens": 81
+    },
+    {
+      "firstFile": {
+        "end": 583,
+        "endLoc": {
+          "column": 18,
+          "line": 583,
+          "position": 21772
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 573,
+        "startLoc": {
+          "column": 12,
+          "line": 573,
+          "position": 21447
+        }
+      },
+      "format": "rust",
+      "fragment": "            completed_pieces: fx.size,\n            last_progress_at: Some(chrono::Utc::now() - chrono::Duration::try_hours(2).unwrap()),\n            last_confirmed_in_catalog_at: None,\n        })\n        .expect(\"state put\");\n    }\n\n    let mut cfg = test_config(\n        data_dir.clone(),\n        storage_dir.clone(),\n        test_port(63),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 677,
+        "endLoc": {
+          "column": 18,
+          "line": 677,
+          "position": 25722
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 667,
+        "startLoc": {
+          "column": 12,
+          "line": 667,
+          "position": 25397
+        }
+      },
+      "tokens": 69
+    },
+    {
+      "firstFile": {
+        "end": 583,
+        "endLoc": {
+          "column": 18,
+          "line": 583,
+          "position": 21772
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 573,
+        "startLoc": {
+          "column": 37,
+          "line": 573,
+          "position": 21472
+        }
+      },
+      "format": "rust",
+      "fragment": "            completed_pieces: fx.size,\n            last_progress_at: Some(chrono::Utc::now() - chrono::Duration::try_hours(2).unwrap()),\n            last_confirmed_in_catalog_at: None,\n        })\n        .expect(\"state put\");\n    }\n\n    let mut cfg = test_config(\n        data_dir.clone(),\n        storage_dir.clone(),\n        test_port(63),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 745,
+        "endLoc": {
+          "column": 18,
+          "line": 745,
+          "position": 28336
+        },
+        "name": "keep-at/tests/maintenance.rs",
+        "start": 735,
+        "startLoc": {
+          "column": 31,
+          "line": 735,
+          "position": 28036
+        }
+      },
+      "tokens": 64
+    },
+    {
+      "firstFile": {
+        "end": 37,
+        "endLoc": {
+          "column": 69,
+          "line": 37,
+          "position": 1633
+        },
+        "name": "keep-at/tests/pool_e2e.rs",
+        "start": 21,
+        "startLoc": {
+          "column": 58,
+          "line": 21,
+          "position": 881
+        }
+      },
+      "format": "rust",
+      "fragment": "fn run_tracker(seeder_addr: Arc<Mutex<Option<SocketAddr>>>) -> String {\n    let listener = std::net::TcpListener::bind(\"127.0.0.1:0\").expect(\"bind tracker\");\n    let addr = listener.local_addr().expect(\"tracker addr\");\n    std::thread::spawn(move || {\n        for stream in listener.incoming().flatten() {\n            use std::io::{Read, Write};\n            let mut s = stream;\n            let mut buf = vec![0u8; 65536];\n            let n = s.read(&mut buf).unwrap_or(0);\n            let req = String::from_utf8_lossy(&buf[..n]).into_owned();\n            let path = req\n                .lines()\n                .next()\n                .and_then(|l| l.split_whitespace().nth(1))\n                .unwrap_or(\"/\")\n                .to_string();\n            let payload: Vec<u8> = if path.starts_with(\"/announce\") {",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 17,
+      "secondFile": {
+        "end": 36,
+        "endLoc": {
+          "column": 69,
+          "line": 36,
+          "position": 1458
+        },
+        "name": "keep-at/tests/transfer.rs",
+        "start": 20,
+        "startLoc": {
+          "column": 0,
+          "line": 20,
+          "position": 706
+        }
+      },
+      "tokens": 191
+    },
+    {
+      "firstFile": {
+        "end": 59,
+        "endLoc": {
+          "column": 1,
+          "line": 59,
+          "position": 2523
+        },
+        "name": "keep-at/tests/pool_e2e.rs",
+        "start": 38,
+        "startLoc": {
+          "column": 16,
+          "line": 38,
+          "position": 1650
+        }
+      },
+      "format": "rust",
+      "fragment": "                let mut peers = Vec::new();\n                if let Some(SocketAddr::V4(v4)) = *seeder_addr.lock().unwrap() {\n                    peers.extend_from_slice(&v4.ip().octets());\n                    peers.extend_from_slice(&v4.port().to_be_bytes());\n                }\n                let mut body = format!(\"d8:intervali1800e5:peers{}:\", peers.len()).into_bytes();\n                body.extend_from_slice(&peers);\n                body.push(b'e');\n                body\n            } else {\n                b\"d5:filesdee\".to_vec()\n            };\n            let header = format!(\n                \"HTTP/1.1 200 OK\\r\\nContent-Type: text/plain\\r\\nContent-Length: {}\\r\\nConnection: close\\r\\n\\r\\n\",\n                payload.len()\n            );\n            let _ = s.write_all(header.as_bytes());\n            let _ = s.write_all(&payload);\n        }\n    });\n    format!(\"http://{addr}\")\n}",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 22,
+      "secondFile": {
+        "end": 60,
+        "endLoc": {
+          "column": 1,
+          "line": 60,
+          "position": 2471
+        },
+        "name": "keep-at/tests/transfer.rs",
+        "start": 39,
+        "startLoc": {
+          "column": 16,
+          "line": 39,
+          "position": 1598
+        }
+      },
+      "tokens": 166
+    },
+    {
+      "firstFile": {
+        "end": 83,
+        "endLoc": {
+          "column": 8,
+          "line": 83,
+          "position": 3273
+        },
+        "name": "keep-at/tests/pool_e2e.rs",
+        "start": 75,
+        "startLoc": {
+          "column": 8,
+          "line": 75,
+          "position": 3061
+        }
+      },
+      "format": "rust",
+      "fragment": "        default_storage_factory: Some(\n            keep_at::engine::pool_storage::PooledStorageFactory::default().boxed(),\n        ),\n        ..Default::default()\n    }\n}\n\n#[tokio::test(flavor = \"multi_thread\")]\nasync fn ten_gb_multi_file_transfer_through_pool() {",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 81,
+        "endLoc": {
+          "column": 8,
+          "line": 81,
+          "position": 3204
+        },
+        "name": "keep-at/tests/transfer.rs",
+        "start": 73,
+        "startLoc": {
+          "column": 8,
+          "line": 73,
+          "position": 2992
+        }
+      },
+      "tokens": 50
+    },
+    {
+      "firstFile": {
+        "end": 52,
+        "endLoc": {
+          "column": 1,
+          "line": 52,
+          "position": 2384
+        },
+        "name": "keep-at/tests/quarantine.rs",
+        "start": 40,
+        "startLoc": {
+          "column": 0,
+          "line": 40,
+          "position": 1898
+        }
+      },
+      "format": "rust",
+      "fragment": "fn seed_completed_scan(data_dir: &std::path::Path, completed: chrono::DateTime<chrono::Utc>) {\n    keep_at::netstats::save_snapshot(\n        &data_dir.join(\"network-stats.json\"),\n        &keep_at::netstats::Snapshot {\n            scan_started_at: Some(completed - chrono::Duration::try_hours(1).unwrap()),\n            scan_completed_at: Some(completed),\n            total_candidates: 0,\n            processed_candidates: 0,\n            seeder_floor: 4,\n        },\n    )\n    .unwrap();\n}",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 60,
+        "endLoc": {
+          "column": 1,
+          "line": 60,
+          "position": 2430
+        },
+        "name": "keep-at/tests/runloop.rs",
+        "start": 48,
+        "startLoc": {
+          "column": 0,
+          "line": 48,
+          "position": 1944
+        }
+      },
+      "tokens": 103
+    },
+    {
+      "firstFile": {
+        "end": 163,
+        "endLoc": {
+          "column": 90,
+          "line": 163,
+          "position": 7170
+        },
+        "name": "keep-at/tests/quarantine.rs",
+        "start": 154,
+        "startLoc": {
+          "column": 4,
+          "line": 154,
+          "position": 6664
+        }
+      },
+      "format": "rust",
+      "fragment": "    cfg.scan.interval = Duration::from_secs(3600);\n    cfg.scan.quarantine_check_interval = Duration::from_secs(60);\n    cfg.scan.stall_eviction_timeout = Duration::ZERO;\n\n    let mut engine =\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&catalog_base, &stub.base_url))\n            .await\n            .expect(\"engine new\");\n    let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);\n    let run_task = tokio::task::spawn_local(async move { engine.run(shutdown_rx).await });",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 304,
+        "endLoc": {
+          "column": 90,
+          "line": 304,
+          "position": 12647
+        },
+        "name": "keep-at/tests/quarantine.rs",
+        "start": 295,
+        "startLoc": {
+          "column": 4,
+          "line": 295,
+          "position": 12141
+        }
+      },
+      "tokens": 121
+    },
+    {
+      "firstFile": {
+        "end": 393,
+        "endLoc": {
+          "column": 7,
+          "line": 393,
+          "position": 16350
+        },
+        "name": "keep-at/tests/quarantine.rs",
+        "start": 384,
+        "startLoc": {
+          "column": 27,
+          "line": 384,
+          "position": 16077
+        }
+      },
+      "format": "rust",
+      "fragment": "    let (catalog_base, _srv) = common::serve_catalog(Stub::catalog_xml(&[(\n        fx.title.clone(),\n        hex.clone(),\n        fx.size,\n    )]));\n    std::mem::forget(_srv);\n\n    let data_dir = tempfile::tempdir().unwrap().keep();\n    let storage_dir = tempfile::tempdir().unwrap().keep();\n    let cache_dir = data_dir.join(\"torrent-cache\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 121,
+        "endLoc": {
+          "column": 7,
+          "line": 121,
+          "position": 4863
+        },
+        "name": "keep-at/tests/trackers.rs",
+        "start": 112,
+        "startLoc": {
+          "column": 27,
+          "line": 112,
+          "position": 4590
+        }
+      },
+      "tokens": 86
+    },
+    {
+      "firstFile": {
+        "end": 105,
+        "endLoc": {
+          "column": 50,
+          "line": 105,
+          "position": 4300
+        },
+        "name": "keep-at/tests/runloop.rs",
+        "start": 97,
+        "startLoc": {
+          "column": 23,
+          "line": 97,
+          "position": 3922
+        }
+      },
+      "format": "rust",
+      "fragment": "    cfg.stats_interval = Duration::from_secs(1);\n    cfg.scan.quarantine_check_interval = Duration::ZERO;\n\n    let engine =\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&catalog_base, &stub.base_url))\n            .await\n            .expect(\"engine new\");\n    let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);\n    let run_task = drive_run(engine, shutdown_rx);",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 174,
+        "endLoc": {
+          "column": 50,
+          "line": 174,
+          "position": 7002
+        },
+        "name": "keep-at/tests/runloop.rs",
+        "start": 166,
+        "startLoc": {
+          "column": 22,
+          "line": 166,
+          "position": 6624
+        }
+      },
+      "tokens": 86
+    },
+    {
+      "firstFile": {
+        "end": 55,
+        "endLoc": {
+          "column": 25,
+          "line": 55,
+          "position": 2200
+        },
+        "name": "keep-at/tests/scan_gate.rs",
+        "start": 41,
+        "startLoc": {
+          "column": 4,
+          "line": 41,
+          "position": 1834
+        }
+      },
+      "format": "rust",
+      "fragment": "    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(\n            cfg,\n            test_options(&catalog_base, &_stub.base_url),\n        ),\n    )\n    .await\n    .expect(\"engine new\");\n\n    with_timeout(180, \"scan 1\", engine.scan_once())\n        .await\n        .expect(\"scan 1\");\n    engine.close().await;",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 15,
+      "secondFile": {
+        "end": 225,
+        "endLoc": {
+          "column": 25,
+          "line": 225,
+          "position": 9356
+        },
+        "name": "keep-at/tests/scan_gate.rs",
+        "start": 212,
+        "startLoc": {
+          "column": 4,
+          "line": 212,
+          "position": 8991
+        }
+      },
+      "tokens": 73
+    },
+    {
+      "firstFile": {
+        "end": 145,
+        "endLoc": {
+          "column": 7,
+          "line": 145,
+          "position": 6256
+        },
+        "name": "keep-at/tests/scan_gate.rs",
+        "start": 134,
+        "startLoc": {
+          "column": 15,
+          "line": 134,
+          "position": 6010
+        }
+      },
+      "format": "rust",
+      "fragment": "            cfg,\n            test_options(&catalog_base, &_stub.base_url),\n        ),\n    )\n    .await\n    .expect(\"engine2 new\");\n    with_timeout(180, \"scan 2\", engine2.scan_once())\n        .await\n        .expect(\"scan 2\");\n    engine2.close().await;\n\n    let held: HashMap<_, _> = engine2",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 282,
+        "endLoc": {
+          "column": 7,
+          "line": 282,
+          "position": 11247
+        },
+        "name": "keep-at/tests/scan_gate.rs",
+        "start": 271,
+        "startLoc": {
+          "column": 16,
+          "line": 271,
+          "position": 11001
+        }
+      },
+      "tokens": 52
+    },
+    {
+      "firstFile": {
+        "end": 284,
+        "endLoc": {
+          "column": 43,
+          "line": 284,
+          "position": 11337
+        },
+        "name": "keep-at/tests/scan_gate.rs",
+        "start": 276,
+        "startLoc": {
+          "column": 12,
+          "line": 276,
+          "position": 11101
+        }
+      },
+      "format": "rust",
+      "fragment": "    .expect(\"engine2 new\");\n    with_timeout(180, \"scan 2\", engine2.scan_once())\n        .await\n        .expect(\"scan 2\");\n    engine2.close().await;\n\n    let held2 = engine2.held_torrents();\n    assert!(\n        held2.iter().any(|t| t.info_hash == hex_a),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 401,
+        "endLoc": {
+          "column": 43,
+          "line": 401,
+          "position": 16060
+        },
+        "name": "keep-at/tests/scan_gate.rs",
+        "start": 393,
+        "startLoc": {
+          "column": 12,
+          "line": 393,
+          "position": 15824
+        }
+      },
+      "tokens": 59
+    },
+    {
+      "firstFile": {
+        "end": 331,
+        "endLoc": {
+          "column": 18,
+          "line": 331,
+          "position": 13661
+        },
+        "name": "keep-at/tests/scan_gate.rs",
+        "start": 322,
+        "startLoc": {
+          "column": 4,
+          "line": 322,
+          "position": 13379
+        }
+      },
+      "format": "rust",
+      "fragment": "    let (cat1, _s1) = common::serve_catalog(Stub::catalog_xml(&[(\n        held_fx.title.clone(),\n        held_hex.clone(),\n        held_fx.size,\n    )]));\n    std::mem::forget(_s1);\n    let mut cfg = test_config(\n        data_dir.clone(),\n        storage_dir.clone(),\n        test_port(83),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 46,
+        "endLoc": {
+          "column": 18,
+          "line": 46,
+          "position": 1887
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 37,
+        "startLoc": {
+          "column": 4,
+          "line": 37,
+          "position": 1605
+        }
+      },
+      "tokens": 74
+    },
+    {
+      "firstFile": {
+        "end": 331,
+        "endLoc": {
+          "column": 18,
+          "line": 331,
+          "position": 13661
+        },
+        "name": "keep-at/tests/scan_gate.rs",
+        "start": 322,
+        "startLoc": {
+          "column": 4,
+          "line": 322,
+          "position": 13379
+        }
+      },
+      "format": "rust",
+      "fragment": "    let (cat1, _s1) = common::serve_catalog(Stub::catalog_xml(&[(\n        held_fx.title.clone(),\n        held_hex.clone(),\n        held_fx.size,\n    )]));\n    std::mem::forget(_s1);\n    let mut cfg = test_config(\n        data_dir.clone(),\n        storage_dir.clone(),\n        test_port(83),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 207,
+        "endLoc": {
+          "column": 18,
+          "line": 207,
+          "position": 7488
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 198,
+        "startLoc": {
+          "column": 4,
+          "line": 198,
+          "position": 7206
+        }
+      },
+      "tokens": 74
+    },
+    {
+      "firstFile": {
+        "end": 143,
+        "endLoc": {
+          "column": 19,
+          "line": 143,
+          "position": 5181
+        },
+        "name": "keep-at/tests/second_roll.rs",
+        "start": 131,
+        "startLoc": {
+          "column": 76,
+          "line": 131,
+          "position": 4777
+        }
+      },
+      "format": "rust",
+      "fragment": "    let fills = held.iter().filter(|t| t.title.starts_with(\"cand-\")).count();\n    let (events, _) = keep_at::history::read_events(&data_dir.join(\"history.jsonl\"));\n    let swaps: Vec<String> = events\n        .iter()\n        .filter_map(|e| match e {\n            keep_at::history::Event::Add {\n                title,\n                cause: keep_at::history::Cause::Swap,\n                ..\n            } => Some(title.clone()),\n            _ => None,\n        })\n        .collect();",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 307,
+        "endLoc": {
+          "column": 19,
+          "line": 307,
+          "position": 11798
+        },
+        "name": "keep-at/tests/second_roll.rs",
+        "start": 294,
+        "startLoc": {
+          "column": 24,
+          "line": 294,
+          "position": 11393
+        }
+      },
+      "tokens": 99
+    },
+    {
+      "firstFile": {
+        "end": 121,
+        "endLoc": {
+          "column": 45,
+          "line": 121,
+          "position": 4786
+        },
+        "name": "keep-at/tests/smoke.rs",
+        "start": 111,
+        "startLoc": {
+          "column": 4,
+          "line": 111,
+          "position": 4444
+        }
+      },
+      "format": "rust",
+      "fragment": "    let mut engine = keep_at::engine::Engine::new_with_options(\n        cfg,\n        keep_at::engine::EngineOptions {\n            catalog_url: Some(format!(\"{base}/database.xml\")),\n            at_base_url: None,\n            scrape_backoff: None,\n        },\n    )\n    .await\n    .expect(\"engine new\");\n    tokio::time::timeout(Duration::from_secs(3 * 60), engine.scan_once())",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 233,
+        "endLoc": {
+          "column": 45,
+          "line": 233,
+          "position": 8918
+        },
+        "name": "keep-at/tests/smoke.rs",
+        "start": 223,
+        "startLoc": {
+          "column": 4,
+          "line": 223,
+          "position": 8576
+        }
+      },
+      "tokens": 68
+    },
+    {
+      "firstFile": {
+        "end": 59,
+        "endLoc": {
+          "column": 26,
+          "line": 59,
+          "position": 2253
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 47,
+        "startLoc": {
+          "column": 11,
+          "line": 47,
+          "position": 1903
+        }
+      },
+      "format": "rust",
+      "fragment": "        150_000_000,\n    );\n    cfg.scan.min_seed_margin = 2;\n    let mut engine = with_timeout(\n        60,\n        \"engine new\",\n        keep_at::engine::Engine::new_with_options(cfg, test_options(&cat1, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine new\");\n    with_timeout(180, \"scan 1\", engine.scan_once())\n        .await\n        .expect(\"scan 1\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 220,
+        "endLoc": {
+          "column": 26,
+          "line": 220,
+          "position": 7854
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 208,
+        "startLoc": {
+          "column": 11,
+          "line": 208,
+          "position": 7504
+        }
+      },
+      "tokens": 76
+    },
+    {
+      "firstFile": {
+        "end": 136,
+        "endLoc": {
+          "column": 28,
+          "line": 136,
+          "position": 4798
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 121,
+        "startLoc": {
+          "column": 69,
+          "line": 121,
+          "position": 4416
+        }
+      },
+      "format": "rust",
+      "fragment": "        keep_at::engine::Engine::new_with_options(cfg2, test_options(&cat2, &stub.base_url)),\n    )\n    .await\n    .expect(\"engine2 new\");\n    with_timeout(180, \"scan 2\", engine2.scan_once())\n        .await\n        .expect(\"scan 2\");\n    engine2.close().await;\n\n    let held2: HashMap<_, _> = engine2\n        .held_torrents()\n        .into_iter()\n        .map(|t| (t.info_hash.clone(), t))\n        .collect();\n    assert!(\n        held2.contains_key(&cand_hex),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 16,
+      "secondFile": {
+        "end": 255,
+        "endLoc": {
+          "column": 32,
+          "line": 255,
+          "position": 8990
+        },
+        "name": "keep-at/tests/swaps.rs",
+        "start": 241,
+        "startLoc": {
+          "column": 69,
+          "line": 241,
+          "position": 8617
+        }
+      },
+      "tokens": 97
+    },
+    {
+      "firstFile": {
+        "end": 117,
+        "endLoc": {
+          "column": 7,
+          "line": 117,
+          "position": 4676
+        },
+        "name": "keep-at/tests/updater_channel.rs",
+        "start": 109,
+        "startLoc": {
+          "column": 51,
+          "line": 109,
+          "position": 4465
+        }
+      },
+      "format": "rust",
+      "fragment": "            (200, format!(\"[{non_stable},{stable}]\").into_bytes()),\n        )]\n        .into_iter()\n        .collect(),\n    ));\n    let (url, handle) = serve_scripted(routes);\n    std::env::set_var(\"KEEPAT_RELEASES_LIST_URL\", format!(\"{url}/releases\"));\n\n    let latest = updater::latest_version(&client, ua, false)",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 145,
+        "endLoc": {
+          "column": 7,
+          "line": 145,
+          "position": 5640
+        },
+        "name": "keep-at/tests/updater_channel.rs",
+        "start": 137,
+        "startLoc": {
+          "column": 41,
+          "line": 137,
+          "position": 5429
+        }
+      },
+      "tokens": 51
+    },
+    {
+      "firstFile": {
+        "end": 550,
+        "endLoc": {
+          "column": 27,
+          "line": 550,
+          "position": 18371
+        },
+        "name": "kiloaded/kiloaded",
+        "start": 540,
+        "startLoc": {
+          "column": 64,
+          "line": 540,
+          "position": 18110
+        }
+      },
+      "format": "bash",
+      "fragment": "        printf 'CURL_DEFAULT=%s\\n' \"$(shell_quote \"$_remote_curl\")\"\n        cat <<'EOF'\n\nCURL_BIN=\"${KILOADED_CURL:-}\"\nif [ -z \"$CURL_BIN\" ]; then\n    CURL_BIN=\"$CURL_DEFAULT\"\n    if [ -n \"$CURL_BIN\" ] && [ ! -x \"$CURL_BIN\" ]; then\n        CURL_BIN=$(command -v curl 2>/dev/null || true)\n    fi\nfi\nif [ -z \"$CURL_BIN\" ]; then",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 642,
+        "endLoc": {
+          "column": 27,
+          "line": 642,
+          "position": 21802
+        },
+        "name": "kiloaded/kiloaded",
+        "start": 632,
+        "startLoc": {
+          "column": 65,
+          "line": 632,
+          "position": 21541
+        }
+      },
+      "tokens": 63
+    },
+    {
+      "firstFile": {
+        "end": 797,
+        "endLoc": {
+          "column": 10,
+          "line": 797,
+          "position": 27293
+        },
+        "name": "kiloaded/kiloaded",
+        "start": 785,
+        "startLoc": {
+          "column": 4,
+          "line": 785,
+          "position": 26731
+        }
+      },
+      "format": "bash",
+      "fragment": "    if [ -n \"${XDG_CONFIG_HOME:-}\" ]; then\n        printf 'Environment=%s\\n' \"$(systemd_env_quote \"XDG_CONFIG_HOME=$XDG_CONFIG_HOME\")\"\n    fi\n    if [ -n \"${XDG_DATA_HOME:-}\" ]; then\n        printf 'Environment=%s\\n' \"$(systemd_env_quote \"XDG_DATA_HOME=$XDG_DATA_HOME\")\"\n    fi\n    if [ -n \"${XDG_STATE_HOME:-}\" ]; then\n        printf 'Environment=%s\\n' \"$(systemd_env_quote \"XDG_STATE_HOME=$XDG_STATE_HOME\")\"\n    fi\n    if [ -n \"${XDG_CACHE_HOME:-}\" ]; then\n        printf 'Environment=%s\\n' \"$(systemd_env_quote \"XDG_CACHE_HOME=$XDG_CACHE_HOME\")\"\n    fi\n    printf 'ExecStart=%s serve --print-logs --hostname %s --port %s\\n' \\",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 858,
+        "endLoc": {
+          "column": 10,
+          "line": 858,
+          "position": 29971
+        },
+        "name": "kiloaded/kiloaded",
+        "start": 846,
+        "startLoc": {
+          "column": 4,
+          "line": 846,
+          "position": 29409
+        }
+      },
+      "tokens": 69
+    },
+    {
+      "firstFile": {
+        "end": 29,
+        "endLoc": {
+          "column": 34,
+          "line": 29,
+          "position": 602
+        },
+        "name": "modmento/.github/workflows/publish.yml",
+        "start": 17,
+        "startLoc": {
+          "column": 2,
+          "line": 17,
+          "position": 263
+        }
+      },
+      "format": "yaml",
+      "fragment": "  build:\n    name: build linux/${{ matrix.arch }}\n    strategy:\n      fail-fast: false\n      matrix:\n        include:\n          - arch: amd64\n            platform: linux/amd64\n            runs-on: ubuntu-latest\n          - arch: arm64\n            platform: linux/arm64\n            runs-on: ubuntu-24.04-arm\n    runs-on: ${{ matrix.runs-on }}",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 42,
+        "endLoc": {
+          "column": 34,
+          "line": 42,
+          "position": 1302
+        },
+        "name": "tor-uptime-monitor/.github/workflows/docker.yml",
+        "start": 30,
+        "startLoc": {
+          "column": 2,
+          "line": 30,
+          "position": 963
+        }
+      },
+      "tokens": 74
+    },
+    {
+      "firstFile": {
+        "end": 29,
+        "endLoc": {
+          "column": 34,
+          "line": 29,
+          "position": 602
+        },
+        "name": "modmento/.github/workflows/publish.yml",
+        "start": 18,
+        "startLoc": {
+          "column": 16,
+          "line": 18,
+          "position": 286
+        }
+      },
+      "format": "yaml",
+      "fragment": "    name: build linux/${{ matrix.arch }}\n    strategy:\n      fail-fast: false\n      matrix:\n        include:\n          - arch: amd64\n            platform: linux/amd64\n            runs-on: ubuntu-latest\n          - arch: arm64\n            platform: linux/arm64\n            runs-on: ubuntu-24.04-arm\n    runs-on: ${{ matrix.runs-on }}",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 24,
+        "endLoc": {
+          "column": 34,
+          "line": 24,
+          "position": 573
+        },
+        "name": "modmento/.github/workflows/validate.yml",
+        "start": 13,
+        "startLoc": {
+          "column": 19,
+          "line": 13,
+          "position": 257
+        }
+      },
+      "tokens": 69
+    },
+    {
+      "firstFile": {
+        "end": 42,
+        "endLoc": {
+          "column": 78,
+          "line": 42,
+          "position": 1047
+        },
+        "name": "modmento/.github/workflows/publish.yml",
+        "start": 34,
+        "startLoc": {
+          "column": 6,
+          "line": 34,
+          "position": 680
+        }
+      },
+      "format": "yaml",
+      "fragment": "      - name: Set up Docker Buildx\n        uses: docker/setup-buildx-action@v3\n      - name: Login to GitHub Container Registry\n        uses: docker/login-action@v3\n        with:\n          registry: ghcr.io\n          username: ${{ github.actor }}\n          password: ${{ secrets.GITHUB_TOKEN }}\n      # Push this arch by digest (untagged). The merge job below assembles the",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 98,
+        "endLoc": {
+          "column": 7,
+          "line": 98,
+          "position": 3110
+        },
+        "name": "modmento/.github/workflows/publish.yml",
+        "start": 90,
+        "startLoc": {
+          "column": 6,
+          "line": 90,
+          "position": 2814
+        }
+      },
+      "tokens": 62
+    },
+    {
+      "firstFile": {
+        "end": 92,
+        "endLoc": {
+          "column": 13,
+          "line": 92,
+          "position": 2900
+        },
+        "name": "modmento/.github/workflows/publish.yml",
+        "start": 84,
+        "startLoc": {
+          "column": 6,
+          "line": 84,
+          "position": 2638
+        }
+      },
+      "format": "yaml",
+      "fragment": "      - name: Download digests\n        uses: actions/download-artifact@v4\n        with:\n          path: /tmp/digests\n          pattern: digest-*\n          merge-multiple: true\n      - name: Set up Docker Buildx\n        uses: docker/setup-buildx-action@v3\n      - name: Login to GitHub Container Registry",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 149,
+        "endLoc": {
+          "column": 13,
+          "line": 149,
+          "position": 5574
+        },
+        "name": "tor-uptime-monitor/.github/workflows/docker.yml",
+        "start": 139,
+        "startLoc": {
+          "column": 6,
+          "line": 139,
+          "position": 5310
+        }
+      },
+      "tokens": 53
+    },
+    {
+      "firstFile": {
+        "end": 31,
+        "endLoc": {
+          "column": 32,
+          "line": 31,
+          "position": 622
+        },
+        "name": "nmaxe-ha/.github/workflows/lint.yml",
+        "start": 21,
+        "startLoc": {
+          "column": 4,
+          "line": 21,
+          "position": 253
+        }
+      },
+      "format": "yaml",
+      "fragment": "    steps:\n      - name: Check out repository\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1\n        with:\n          persist-credentials: false\n      - name: Set up Python\n        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0\n        with:\n          python-version: \"3.14\"\n          cache: pip\n          cache-dependency-path: requirements_lint.txt",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 32,
+        "endLoc": {
+          "column": 32,
+          "line": 32,
+          "position": 652
+        },
+        "name": "nmaxe-ha/.github/workflows/tests.yml",
+        "start": 22,
+        "startLoc": {
+          "column": 4,
+          "line": 22,
+          "position": 283
+        }
+      },
+      "tokens": 55
+    },
+    {
+      "firstFile": {
+        "end": 73,
+        "endLoc": {
+          "column": 25,
+          "line": 73,
+          "position": 2394
+        },
+        "name": "nmaxe-ha/custom_components/nmaxe/config_flow.py",
+        "start": 54,
+        "startLoc": {
+          "column": 8,
+          "line": 54,
+          "position": 1597
+        }
+      },
+      "format": "python",
+      "fragment": "        errors: dict[str, str] = {}\n\n        if user_input is not None:\n            raw_host = str(user_input.get(CONF_HOST, \"\"))\n            try:\n                host, info = await self._async_resolve(raw_host)\n            except ValueError:\n                errors[\"base\"] = \"invalid_host\"\n            except NMAxeConnectionError:\n                errors[\"base\"] = \"cannot_connect\"\n            except NMAxeDataError:\n                errors[\"base\"] = \"invalid_device\"\n            except NMAxeError:\n                errors[\"base\"] = \"unknown\"\n            else:\n                if not is_supported_model(info.identity):\n                    errors[\"base\"] = \"unsupported_device\"\n                else:\n                    await self.async_set_unique_id(build_unique_id(info.identity))\n                    self._abort_if_unique_id_configured(updates={CONF_HOST: host})",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 20,
+      "secondFile": {
+        "end": 110,
+        "endLoc": {
+          "column": 25,
+          "line": 110,
+          "position": 3860
+        },
+        "name": "nmaxe-ha/custom_components/nmaxe/config_flow.py",
+        "start": 91,
+        "startLoc": {
+          "column": 8,
+          "line": 91,
+          "position": 3063
+        }
+      },
+      "tokens": 112
+    },
+    {
+      "firstFile": {
+        "end": 61,
+        "endLoc": {
+          "column": 42,
+          "line": 61,
+          "position": 1819
+        },
+        "name": "nmaxe-ha/tests/test_diagnostics.py",
+        "start": 45,
+        "startLoc": {
+          "column": 4,
+          "line": 45,
+          "position": 1387
+        }
+      },
+      "format": "python",
+      "fragment": "    )\n    entry.add_to_hass(hass)\n\n    with (\n        patch.object(\n            NMAxeApiClient,\n            \"async_get_system_info\",\n            return_value=SYSTEM_INFO,\n        ),\n        patch.object(\n            NMAxeApiClient,\n            \"async_get_pool_config\",\n            return_value=POOL_CONFIG,\n        ),\n    ):\n        assert await hass.config_entries.async_setup(entry.entry_id)\n        await hass.async_block_till_done()",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 17,
+      "secondFile": {
+        "end": 51,
+        "endLoc": {
+          "column": 42,
+          "line": 51,
+          "position": 1583
+        },
+        "name": "nmaxe-ha/tests/test_init.py",
+        "start": 35,
+        "startLoc": {
+          "column": 24,
+          "line": 35,
+          "position": 1151
+        }
+      },
+      "tokens": 57
+    },
+    {
+      "firstFile": {
+        "end": 122,
+        "endLoc": {
+          "column": 47,
+          "line": 122,
+          "position": 4864
+        },
+        "name": "super-soaker/bench/bench_openai.py",
+        "start": 108,
+        "startLoc": {
+          "column": 4,
+          "line": 108,
+          "position": 4352
+        }
+      },
+      "format": "python",
+      "fragment": "    timings = None\n    with urllib.request.urlopen(req, timeout=timeout) as r:\n        for raw in r:\n            line = raw.decode(errors=\"replace\").strip()\n            if not line.startswith(\"data:\"):\n                continue\n            data = line[5:].strip()\n            if data == \"[DONE]\":\n                break\n            try:\n                obj = json.loads(data)\n            except json.JSONDecodeError:\n                continue\n            if ttft is None:\n                ttft = time.perf_counter() - t0",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 15,
+      "secondFile": {
+        "end": 137,
+        "endLoc": {
+          "column": 47,
+          "line": 137,
+          "position": 4605
+        },
+        "name": "super-soaker/services/2-llm-llama.cpp-super-soaker-managed/stress.py",
+        "start": 123,
+        "startLoc": {
+          "column": 4,
+          "line": 123,
+          "position": 4093
+        }
+      },
+      "tokens": 96
+    },
+    {
+      "firstFile": {
+        "end": 120,
+        "endLoc": {
+          "column": 24,
+          "line": 120,
+          "position": 4787
+        },
+        "name": "super-soaker/bench/bench_openai.py",
+        "start": 109,
+        "startLoc": {
+          "column": 4,
+          "line": 109,
+          "position": 4371
+        }
+      },
+      "format": "python",
+      "fragment": "    with urllib.request.urlopen(req, timeout=timeout) as r:\n        for raw in r:\n            line = raw.decode(errors=\"replace\").strip()\n            if not line.startswith(\"data:\"):\n                continue\n            data = line[5:].strip()\n            if data == \"[DONE]\":\n                break\n            try:\n                obj = json.loads(data)\n            except json.JSONDecodeError:\n                continue",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 60,
+        "endLoc": {
+          "column": 24,
+          "line": 60,
+          "position": 1878
+        },
+        "name": "super-soaker/services/2-llm-llama.cpp-super-soaker-managed/selftest.py",
+        "start": 49,
+        "startLoc": {
+          "column": 4,
+          "line": 49,
+          "position": 1462
+        }
+      },
+      "tokens": 79
+    },
+    {
+      "firstFile": {
+        "end": 123,
+        "endLoc": {
+          "column": 15,
+          "line": 123,
+          "position": 4880
+        },
+        "name": "super-soaker/bench/bench_openai.py",
+        "start": 111,
+        "startLoc": {
+          "column": 46,
+          "line": 111,
+          "position": 4495
+        }
+      },
+      "format": "python",
+      "fragment": "            line = raw.decode(errors=\"replace\").strip()\n            if not line.startswith(\"data:\"):\n                continue\n            data = line[5:].strip()\n            if data == \"[DONE]\":\n                break\n            try:\n                obj = json.loads(data)\n            except json.JSONDecodeError:\n                continue\n            if ttft is None:\n                ttft = time.perf_counter() - t0\n            for ch in (obj.get(\"choices\") or []):",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 138,
+        "endLoc": {
+          "column": 14,
+          "line": 138,
+          "position": 4620
+        },
+        "name": "super-soaker/services/2-llm-llama.cpp-super-soaker-managed/stress.py",
+        "start": 126,
+        "startLoc": {
+          "column": 46,
+          "line": 126,
+          "position": 4236
+        }
+      },
+      "tokens": 63
+    },
+    {
+      "firstFile": {
+        "end": 38,
+        "endLoc": {
+          "column": 8,
+          "line": 38,
+          "position": 1509
+        },
+        "name": "super-soaker/deps/build-ctranslate2.sh",
+        "start": 30,
+        "startLoc": {
+          "column": 0,
+          "line": 30,
+          "position": 1159
+        }
+      },
+      "format": "bash",
+      "fragment": "mkdir -p \"${CUDNN_STAGE}/include\" \"${CUDNN_STAGE}/lib\"\nfor h in /usr/include/cudnn*.h /usr/include/aarch64-linux-gnu/cudnn*.h; do\n    [ -f \"$h\" ] && ln -sf \"$h\" \"${CUDNN_STAGE}/include/\"\ndone\nfor l in /usr/lib/aarch64-linux-gnu/libcudnn.so* /usr/lib/aarch64-linux-gnu/libcudnn_*; do\n    [ -e \"$l\" ] && ln -sf \"$l\" \"${CUDNN_STAGE}/lib/\"\ndone\n\nif [ ! -d \"${SRC_ROOT}/CTranslate2/.git\" ]; then",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 44,
+        "endLoc": {
+          "column": 8,
+          "line": 44,
+          "position": 1947
+        },
+        "name": "super-soaker/deps/build-onnxruntime.sh",
+        "start": 37,
+        "startLoc": {
+          "column": 0,
+          "line": 37,
+          "position": 1598
+        }
+      },
+      "tokens": 97
+    },
+    {
+      "firstFile": {
+        "end": 102,
+        "endLoc": {
+          "column": 6,
+          "line": 102,
+          "position": 4204
+        },
+        "name": "super-soaker/scripts/quantize-8b-variants.sh",
+        "start": 94,
+        "startLoc": {
+          "column": 6,
+          "line": 94,
+          "position": 3919
+        }
+      },
+      "format": "bash",
+      "fragment": "      --tensor-type 'shortconv=q4_0'\n      --tensor-type 'attn_v=q5_k'\n      --tensor-type 'attn_output=q5_k'\n      --tensor-type 'attn_q=q5_k'\n      --tensor-type 'attn_k=q6_k'\n      --tensor-type 'ffn_gate=q5_k'\n      --tensor-type 'ffn_up=q5_k'\n      --tensor-type 'ffn_down=q6_k')\n    ;;",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 168,
+        "endLoc": {
+          "column": 6,
+          "line": 168,
+          "position": 6642
+        },
+        "name": "super-soaker/scripts/quantize-8b-variants.sh",
+        "start": 160,
+        "startLoc": {
+          "column": 6,
+          "line": 160,
+          "position": 6357
+        }
+      },
+      "tokens": 51
+    },
+    {
+      "firstFile": {
+        "end": 102,
+        "endLoc": {
+          "column": 6,
+          "line": 102,
+          "position": 4204
+        },
+        "name": "super-soaker/scripts/quantize-8b-variants.sh",
+        "start": 94,
+        "startLoc": {
+          "column": 6,
+          "line": 94,
+          "position": 3919
+        }
+      },
+      "format": "bash",
+      "fragment": "      --tensor-type 'shortconv=q4_0'\n      --tensor-type 'attn_v=q5_k'\n      --tensor-type 'attn_output=q5_k'\n      --tensor-type 'attn_q=q5_k'\n      --tensor-type 'attn_k=q6_k'\n      --tensor-type 'ffn_gate=q5_k'\n      --tensor-type 'ffn_up=q5_k'\n      --tensor-type 'ffn_down=q6_k')\n    ;;",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 185,
+        "endLoc": {
+          "column": 6,
+          "line": 185,
+          "position": 7323
+        },
+        "name": "super-soaker/scripts/quantize-8b-variants.sh",
+        "start": 177,
+        "startLoc": {
+          "column": 6,
+          "line": 177,
+          "position": 7038
+        }
+      },
+      "tokens": 51
+    },
+    {
+      "firstFile": {
+        "end": 134,
+        "endLoc": {
+          "column": 6,
+          "line": 134,
+          "position": 5346
+        },
+        "name": "super-soaker/scripts/quantize-8b-variants.sh",
+        "start": 125,
+        "startLoc": {
+          "column": 6,
+          "line": 125,
+          "position": 5020
+        }
+      },
+      "format": "bash",
+      "fragment": "      --tensor-type 'ffn_down_exps=q5_k'\n      --tensor-type 'shortconv=q4_k'\n      --tensor-type 'attn_v=q5_k'\n      --tensor-type 'attn_output=q5_k'\n      --tensor-type 'attn_q=q5_k'\n      --tensor-type 'attn_k=q6_k'\n      --tensor-type 'ffn_gate=q5_k'\n      --tensor-type 'ffn_up=q5_k'\n      --tensor-type 'ffn_down=q6_k')\n    ;;",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 151,
+        "endLoc": {
+          "column": 6,
+          "line": 151,
+          "position": 6007
+        },
+        "name": "super-soaker/scripts/quantize-8b-variants.sh",
+        "start": 142,
+        "startLoc": {
+          "column": 6,
+          "line": 142,
+          "position": 5681
+        }
+      },
+      "tokens": 57
+    },
+    {
+      "firstFile": {
+        "end": 185,
+        "endLoc": {
+          "column": 6,
+          "line": 185,
+          "position": 7323
+        },
+        "name": "super-soaker/scripts/quantize-8b-variants.sh",
+        "start": 174,
+        "startLoc": {
+          "column": 6,
+          "line": 174,
+          "position": 6908
+        }
+      },
+      "format": "bash",
+      "fragment": "      --tensor-type 'ffn_gate_exps=iq2_xxs'\n      --tensor-type 'ffn_up_exps=iq2_xxs'\n      --tensor-type 'ffn_down_exps=iq3_xxs'\n      --tensor-type 'shortconv=q4_0'\n      --tensor-type 'attn_v=q5_k'\n      --tensor-type 'attn_output=q5_k'\n      --tensor-type 'attn_q=q5_k'\n      --tensor-type 'attn_k=q6_k'\n      --tensor-type 'ffn_gate=q5_k'\n      --tensor-type 'ffn_up=q5_k'\n      --tensor-type 'ffn_down=q6_k')\n    ;;",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 207,
+        "endLoc": {
+          "column": 6,
+          "line": 207,
+          "position": 8306
+        },
+        "name": "super-soaker/scripts/quantize-8b-variants.sh",
+        "start": 196,
+        "startLoc": {
+          "column": 6,
+          "line": 196,
+          "position": 7891
+        }
+      },
+      "tokens": 69
+    },
+    {
+      "firstFile": {
+        "end": 31,
+        "endLoc": {
+          "column": 61,
+          "line": 31,
+          "position": 922
+        },
+        "name": "super-soaker/services/1-stt-wyoming-whisper-tiny/selftest.py",
+        "start": 22,
+        "startLoc": {
+          "column": 4,
+          "line": 22,
+          "position": 567
+        }
+      },
+      "format": "python",
+      "fragment": "    header = {\"type\": event_type, \"version\": \"1.0\"}\n    if data_bytes:\n        header[\"data_length\"] = len(data_bytes)\n    if payload:\n        header[\"payload_length\"] = len(payload)\n    line = json.dumps(header, ensure_ascii=False).encode() + b\"\\n\"\n    sock.sendall(line + data_bytes + payload)\n\n\ndef _recv_event(sock: socket.socket, buf: bytearray) -> dict:",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 34,
+        "endLoc": {
+          "column": 61,
+          "line": 34,
+          "position": 1186
+        },
+        "name": "super-soaker/services/1-stt-wyoming-whisper-tiny/warmup.py",
+        "start": 25,
+        "startLoc": {
+          "column": 4,
+          "line": 25,
+          "position": 831
+        }
+      },
+      "tokens": 81
+    },
+    {
+      "firstFile": {
+        "end": 42,
+        "endLoc": {
+          "column": 29,
+          "line": 42,
+          "position": 1288
+        },
+        "name": "super-soaker/services/1-stt-wyoming-whisper-tiny/selftest.py",
+        "start": 33,
+        "startLoc": {
+          "column": 30,
+          "line": 33,
+          "position": 981
+        }
+      },
+      "format": "python",
+      "fragment": "        chunk = sock.recv(4096)\n        if not chunk:\n            raise ConnectionError(\"server closed connection\")\n        buf.extend(chunk)\n    line, rest = buf.split(b\"\\n\", 1)\n    buf[:] = rest\n    header = json.loads(line)\n    data_length = header.get(\"data_length\", 0)\n    while len(buf) < data_length:\n        buf.extend(sock.recv(4096))",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 61,
+        "endLoc": {
+          "column": 29,
+          "line": 61,
+          "position": 1943
+        },
+        "name": "super-soaker/services/1-stt-wyoming-whisper-tiny/stress.py",
+        "start": 52,
+        "startLoc": {
+          "column": 31,
+          "line": 52,
+          "position": 1636
+        }
+      },
+      "tokens": 69
+    },
+    {
+      "firstFile": {
+        "end": 55,
+        "endLoc": {
+          "column": 4,
+          "line": 55,
+          "position": 1727
+        },
+        "name": "super-soaker/services/1-stt-wyoming-whisper-tiny/serve.sh",
+        "start": 46,
+        "startLoc": {
+          "column": 42,
+          "line": 46,
+          "position": 1428
+        }
+      },
+      "format": "bash",
+      "fragment": "while ! (echo > /dev/tcp/127.0.0.1/\"$PORT\") 2>/dev/null; do\n    if ! kill -0 \"$SERVER_PID\" 2>/dev/null; then\n        log \"ERROR: server exited before becoming ready\"; exit 1\n    fi\n    if [ \"$ELAPSED\" -ge \"$TIMEOUT\" ]; then\n        log \"ERROR: server not ready within ${TIMEOUT}s\"; exit 1\n    fi\n    sleep 1\n    ELAPSED=$((ELAPSED + 1))\ndone",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 35,
+        "endLoc": {
+          "column": 4,
+          "line": 35,
+          "position": 1399
+        },
+        "name": "super-soaker/services/3-tts-wyoming-kokoro-82m/serve.sh",
+        "start": 26,
+        "startLoc": {
+          "column": 50,
+          "line": 26,
+          "position": 1100
+        }
+      },
+      "tokens": 57
+    },
+    {
+      "firstFile": {
+        "end": 14,
+        "endLoc": {
+          "column": 6,
+          "line": 14,
+          "position": 524
+        },
+        "name": "super-soaker/services/1-stt-wyoming-whisper-tiny/stress.py",
+        "start": 6,
+        "startLoc": {
+          "column": 64,
+          "line": 6,
+          "position": 285
+        }
+      },
+      "format": "python",
+      "fragment": "Wyoming STT protocol with up to --concurrency requests in flight. Every\nfailure is logged immediately; a summary (counts, p50/p95 latency, error\nbreakdown) is printed at the end. --duration 0 runs until Ctrl-C.\n\n    python3 stress.py --duration 300 --concurrency 2\n\"\"\"\nimport argparse\nimport json\nimport os",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 17,
+        "endLoc": {
+          "column": 6,
+          "line": 17,
+          "position": 670
+        },
+        "name": "super-soaker/services/2-llm-llama.cpp-super-soaker-managed/stress.py",
+        "start": 8,
+        "startLoc": {
+          "column": 66,
+          "line": 8,
+          "position": 430
+        }
+      },
+      "tokens": 55
+    },
+    {
+      "firstFile": {
+        "end": 50,
+        "endLoc": {
+          "column": 3,
+          "line": 50,
+          "position": 1553
+        },
+        "name": "super-soaker/services/1-stt-wyoming-whisper-tiny/stress.py",
+        "start": 41,
+        "startLoc": {
+          "column": 28,
+          "line": 41,
+          "position": 1244
+        }
+      },
+      "format": "python",
+      "fragment": "    data_bytes = json.dumps(data).encode() if data is not None else b\"\"\n    header = {\"type\": event_type, \"version\": \"1.0\"}\n    if data_bytes:\n        header[\"data_length\"] = len(data_bytes)\n    if payload:\n        header[\"payload_length\"] = len(payload)\n    sock.sendall(json.dumps(header).encode() + b\"\\n\" + data_bytes + payload)\n\n\ndef recv_event(sock, buf):",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 30,
+        "endLoc": {
+          "column": 3,
+          "line": 30,
+          "position": 834
+        },
+        "name": "super-soaker/services/3-tts-wyoming-kokoro-82m/selftest.py",
+        "start": 21,
+        "startLoc": {
+          "column": 28,
+          "line": 21,
+          "position": 525
+        }
+      },
+      "tokens": 72
+    },
+    {
+      "firstFile": {
+        "end": 74,
+        "endLoc": {
+          "column": 3,
+          "line": 74,
+          "position": 2346
+        },
+        "name": "super-soaker/services/1-stt-wyoming-whisper-tiny/stress.py",
+        "start": 50,
+        "startLoc": {
+          "column": 25,
+          "line": 50,
+          "position": 1575
+        }
+      },
+      "format": "python",
+      "fragment": "def recv_event(sock, buf):\n    while b\"\\n\" not in buf:\n        chunk = sock.recv(65536)\n        if not chunk:\n            raise ConnectionError(\"server closed connection\")\n        buf.extend(chunk)\n    line, rest = buf.split(b\"\\n\", 1)\n    buf[:] = rest\n    header = json.loads(line)\n    data_length = header.get(\"data_length\", 0)\n    while len(buf) < data_length:\n        buf.extend(sock.recv(65536))\n    if data_length:\n        header.setdefault(\"data\", {}).update(json.loads(bytes(buf[:data_length])))\n        del buf[:data_length]\n    payload_length = header.get(\"payload_length\", 0)\n    while len(buf) < payload_length:\n        buf.extend(sock.recv(65536))\n    if payload_length:\n        header[\"payload\"] = bytes(buf[:payload_length])\n        del buf[:payload_length]\n    return header\n\n\ndef make_samples(tmpdir):",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 25,
+      "secondFile": {
+        "end": 54,
+        "endLoc": {
+          "column": 3,
+          "line": 54,
+          "position": 1662
+        },
+        "name": "super-soaker/services/3-tts-wyoming-kokoro-82m/selftest.py",
+        "start": 30,
+        "startLoc": {
+          "column": 60,
+          "line": 30,
+          "position": 891
+        }
+      },
+      "tokens": 176
+    },
+    {
+      "firstFile": {
+        "end": 154,
+        "endLoc": {
+          "column": 19,
+          "line": 154,
+          "position": 5321
+        },
+        "name": "super-soaker/services/1-stt-wyoming-whisper-tiny/stress.py",
+        "start": 146,
+        "startLoc": {
+          "column": 78,
+          "line": 146,
+          "position": 5033
+        }
+      },
+      "format": "python",
+      "fragment": "                print(f\"[stress-stt] FAIL worker={idx} audio={text!r} {error}\", flush=True)\n            if args.pause:\n                time.sleep(args.pause)\n        except Exception as exc:\n            wall = time.monotonic() - t0\n            with lock:\n                stats[\"done\"] += 1\n                stats[\"errors\"][type(exc).__name__] += 1\n            print(f\"[stress-stt] FAIL worker={idx} audio={text!r} \"",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 95,
+        "endLoc": {
+          "column": 19,
+          "line": 95,
+          "position": 4342
+        },
+        "name": "super-soaker/services/3-tts-wyoming-kokoro-82m/stress.py",
+        "start": 87,
+        "startLoc": {
+          "column": 74,
+          "line": 87,
+          "position": 4054
+        }
+      },
+      "tokens": 60
+    },
+    {
+      "firstFile": {
+        "end": 200,
+        "endLoc": {
+          "column": 15,
+          "line": 200,
+          "position": 7459
+        },
+        "name": "super-soaker/services/1-stt-wyoming-whisper-tiny/stress.py",
+        "start": 192,
+        "startLoc": {
+          "column": 44,
+          "line": 192,
+          "position": 7132
+        }
+      },
+      "format": "python",
+      "fragment": "            print(\"[stress-stt] interrupted\", flush=True)\n            for t in threads:\n                t.join(timeout=30)\n        elapsed = time.monotonic() - started\n\n        lat = sorted(stats[\"latencies\"])\n        p50 = statistics.median(lat) if lat else 0.0\n        p95 = lat[int(len(lat) * 0.95) - 1] if len(lat) >= 20 else (lat[-1] if lat else 0.0)\n        print(f\"[stress-stt] summary: {stats['done']} requests in {elapsed:.1f}s \"",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 138,
+        "endLoc": {
+          "column": 11,
+          "line": 138,
+          "position": 6242
+        },
+        "name": "super-soaker/services/3-tts-wyoming-kokoro-82m/stress.py",
+        "start": 130,
+        "startLoc": {
+          "column": 40,
+          "line": 130,
+          "position": 5943
+        }
+      },
+      "tokens": 87
+    },
+    {
+      "firstFile": {
+        "end": 226,
+        "endLoc": {
+          "column": 11,
+          "line": 226,
+          "position": 8610
+        },
+        "name": "super-soaker/services/2-llm-llama.cpp-super-soaker-managed/stress.py",
+        "start": 217,
+        "startLoc": {
+          "column": 86,
+          "line": 217,
+          "position": 8283
+        }
+      },
+      "format": "python",
+      "fragment": "    stats = {\"done\": 0, \"errors\": Counter(), \"latencies\": [], \"ttfts\": [], \"tokens\": 0}\n    lock = threading.Lock()\n    stop = threading.Event()\n    threads = [threading.Thread(target=worker, args=(i, args, deadline, stats, lock, stop),\n                                daemon=True)\n               for i in range(args.concurrency)]\n    started = time.monotonic()\n    for t in threads:\n        t.start()\n    print(f\"[stress-llm] {args.concurrency} workers -> {args.base_url}, \"",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 123,
+        "endLoc": {
+          "column": 11,
+          "line": 123,
+          "position": 5620
+        },
+        "name": "super-soaker/services/3-tts-wyoming-kokoro-82m/stress.py",
+        "start": 114,
+        "startLoc": {
+          "column": 76,
+          "line": 114,
+          "position": 5293
+        }
+      },
+      "tokens": 76
+    },
+    {
+      "firstFile": {
+        "end": 298,
+        "endLoc": {
+          "column": 5,
+          "line": 298,
+          "position": 10628
+        },
+        "name": "tldr/crates/tldr-core/src/archive.rs",
+        "start": 286,
+        "startLoc": {
+          "column": 14,
+          "line": 286,
+          "position": 10327
+        }
+      },
+      "format": "rust",
+      "fragment": "            }],\n        }\n    }\n\n    fn at(y: i32, m: u32, d: u32) -> DateTime<Utc> {\n        DateTime::<Utc>::from_naive_utc_and_offset(\n            chrono::NaiveDate::from_ymd_opt(y, m, d)\n                .unwrap()\n                .and_hms_opt(12, 0, 0)\n                .unwrap(),\n            Utc,\n        )\n    }",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 50,
+        "endLoc": {
+          "column": 1,
+          "line": 50,
+          "position": 1394
+        },
+        "name": "tldr/tests/pipeline.rs",
+        "start": 38,
+        "startLoc": {
+          "column": 15,
+          "line": 38,
+          "position": 1137
+        }
+      },
+      "tokens": 71
+    },
+    {
+      "firstFile": {
+        "end": 393,
+        "endLoc": {
+          "column": 10,
+          "line": 393,
+          "position": 13283
+        },
+        "name": "tldr/crates/tldr-core/src/diff.rs",
+        "start": 379,
+        "startLoc": {
+          "column": 12,
+          "line": 379,
+          "position": 12861
+        }
+      },
+      "format": "rust",
+      "fragment": "    fn base() -> Zone {\n        let mut records = vec![\n            ZoneRecord {\n                name: \"test.\".into(),\n                ttl: 3600,\n                rtype: \"NS\".into(),\n                rdata: \"ns1.test.\".into(),\n            },\n            ZoneRecord {\n                name: \"test.\".into(),\n                ttl: 3600,\n                rtype: \"NS\".into(),\n                rdata: \"ns2.test.\".into(),\n            },\n        ];",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 15,
+      "secondFile": {
+        "end": 25,
+        "endLoc": {
+          "column": 6,
+          "line": 25,
+          "position": 806
+        },
+        "name": "tldr/tests/pipeline.rs",
+        "start": 11,
+        "startLoc": {
+          "column": 43,
+          "line": 11,
+          "position": 440
+        }
+      },
+      "tokens": 78
+    },
+    {
+      "firstFile": {
+        "end": 115,
+        "endLoc": {
+          "column": 22,
+          "line": 115,
+          "position": 3442
+        },
+        "name": "tldr/tests/pipeline.rs",
+        "start": 107,
+        "startLoc": {
+          "column": 5,
+          "line": 107,
+          "position": 3089
+        }
+      },
+      "format": "rust",
+      "fragment": "    });\n    archive.record(\"test.\", d2, &today, \"ns1.test.\").unwrap();\n\n    let prev = archive.previous(\"test.\", d2).unwrap();\n    let prev_zone = Zone::from_text(\"test.\", &archive.get_blob(&prev.digest).unwrap()).unwrap();\n    let report = diff(&prev_zone, &today);\n    assert_eq!(\n        report.significance(&DiffPolicy::default()),\n        Significance::Low",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 151,
+        "endLoc": {
+          "column": 22,
+          "line": 151,
+          "position": 4562
+        },
+        "name": "tldr/tests/pipeline.rs",
+        "start": 143,
+        "startLoc": {
+          "column": 31,
+          "line": 143,
+          "position": 4209
+        }
+      },
+      "tokens": 97
+    },
+    {
+      "firstFile": {
+        "end": 22,
+        "endLoc": {
+          "column": 13,
+          "line": 22,
+          "position": 282
+        },
+        "name": "tor-uptime-monitor/.github/workflows/ci.yml",
+        "start": 1,
+        "startLoc": {
+          "column": 0,
+          "line": 1,
+          "position": 0
+        }
+      },
+      "format": "yaml",
+      "fragment": "name: ci\n\non:\n  push:\n    branches: [main]\n  pull_request:\n\npermissions:\n  contents: read\n\nenv:\n  CARGO_TERM_COLOR: always\n\njobs:\n  test:\n    name: test and lint\n    runs-on: ubuntu-latest\n    steps:\n      - name: Checkout repository\n        uses: actions/checkout@v4\n\n      - name: Set up Rust",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 22,
+      "secondFile": {
+        "end": 22,
+        "endLoc": {
+          "column": 13,
+          "line": 22,
+          "position": 282
+        },
+        "name": "torrent-fish/.github/workflows/ci.yml",
+        "start": 1,
+        "startLoc": {
+          "column": 0,
+          "line": 1,
+          "position": 0
+        }
+      },
+      "tokens": 57
+    },
+    {
+      "firstFile": {
+        "end": 34,
+        "endLoc": {
+          "column": 42,
+          "line": 34,
+          "position": 582
+        },
+        "name": "tor-uptime-monitor/.github/workflows/ci.yml",
+        "start": 22,
+        "startLoc": {
+          "column": 6,
+          "line": 22,
+          "position": 275
+        }
+      },
+      "format": "yaml",
+      "fragment": "      - name: Set up Rust\n        uses: dtolnay/rust-toolchain@stable\n        with:\n          components: clippy, rustfmt\n\n      - name: Cache cargo\n        uses: Swatinem/rust-cache@v2\n\n      - name: Rustfmt\n        run: cargo fmt --all -- --check\n\n      - name: Clippy\n        run: cargo clippy --all-targets --locked -- -D warnings",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 41,
+        "endLoc": {
+          "column": 42,
+          "line": 41,
+          "position": 859
+        },
+        "name": "torrent-fish/.github/workflows/ci.yml",
+        "start": 29,
+        "startLoc": {
+          "column": 6,
+          "line": 29,
+          "position": 552
+        }
+      },
+      "tokens": 67
+    },
+    {
+      "firstFile": {
+        "end": 39,
+        "endLoc": {
+          "column": 13,
+          "line": 39,
+          "position": 1145
+        },
+        "name": "tor-uptime-monitor/.github/workflows/release.yml",
+        "start": 27,
+        "startLoc": {
+          "column": 4,
+          "line": 27,
+          "position": 866
+        }
+      },
+      "format": "yaml",
+      "fragment": "    strategy:\n      fail-fast: false\n      matrix:\n        include:\n          - arch: amd64\n            runs-on: ubuntu-latest\n          - arch: arm64\n            runs-on: ubuntu-24.04-arm\n    runs-on: ${{ matrix.runs-on }}\n    steps:\n      - uses: actions/checkout@v4\n\n      - name: Set up Rust",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 41,
+        "endLoc": {
+          "column": 13,
+          "line": 41,
+          "position": 1230
+        },
+        "name": "torrent-fish/.github/workflows/release.yml",
+        "start": 29,
+        "startLoc": {
+          "column": 4,
+          "line": 29,
+          "position": 951
+        }
+      },
+      "tokens": 62
+    },
+    {
+      "firstFile": {
+        "end": 64,
+        "endLoc": {
+          "column": 26,
+          "line": 64,
+          "position": 1845
+        },
+        "name": "tor-uptime-monitor/.github/workflows/release.yml",
+        "start": 56,
+        "startLoc": {
+          "column": 34,
+          "line": 56,
+          "position": 1628
+        }
+      },
+      "format": "yaml",
+      "fragment": "          name: tor-uptime-monitor-linux-${{ matrix.arch }}\n          path: dist/*.tar.gz\n          if-no-files-found: error\n\n  publish:\n    name: publish release\n    needs: build\n    if: startsWith(github.ref, 'refs/tags/')\n    runs-on: ubuntu-latest",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 67,
+        "endLoc": {
+          "column": 26,
+          "line": 67,
+          "position": 1983
+        },
+        "name": "torrent-fish/.github/workflows/release.yml",
+        "start": 59,
+        "startLoc": {
+          "column": 28,
+          "line": 59,
+          "position": 1766
+        }
+      },
+      "tokens": 55
+    },
+    {
+      "firstFile": {
+        "end": 102,
+        "endLoc": {
+          "column": 12,
+          "line": 102,
+          "position": 3163
+        },
+        "name": "tor-uptime-monitor/.github/workflows/release.yml",
+        "start": 67,
+        "startLoc": {
+          "column": 4,
+          "line": 67,
+          "position": 1889
+        }
+      },
+      "format": "yaml",
+      "fragment": "    steps:\n      - uses: actions/download-artifact@v4\n        with:\n          path: dist\n          merge-multiple: true\n\n      - name: Generate checksums\n        run: |\n          set -euo pipefail\n          cd dist\n          sha256sum ./*.tar.gz > SHA256SUMS\n\n      - name: Create GitHub release\n        env:\n          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}\n          TAG: ${{ github.ref_name }}\n          REPO: ${{ github.repository }}\n        run: |\n          set -euo pipefail\n          # Anything that is not a plain vX.Y.Z is a prerelease; this catches\n          # v1.0.0-beta, v1.0.0-rc.2, v1.0.0-alpha.3, etc.\n          args=()\n          if ! printf '%s' \"$TAG\" | grep -qE '^v[0-9]+\\.[0-9]+\\.[0-9]+$'; then\n            args+=(--prerelease)\n          fi\n          # Idempotent: if the release already exists (e.g. a re-run), upload or\n          # overwrite the assets instead of failing with HTTP 422.\n          if gh release view \"$TAG\" -R \"$REPO\" >/dev/null 2>&1; then\n            gh release upload \"$TAG\" dist/*.tar.gz dist/SHA256SUMS -R \"$REPO\" --clobber\n          else\n            gh release create \"$TAG\" dist/*.tar.gz dist/SHA256SUMS \\\n              -R \"$REPO\" \\\n              --title \"$TAG\" \\\n              --generate-notes \\\n              \"${args[@]}\"\n          fi",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 36,
+      "secondFile": {
+        "end": 103,
+        "endLoc": {
+          "column": 12,
+          "line": 103,
+          "position": 3262
+        },
+        "name": "torrent-fish/.github/workflows/release.yml",
+        "start": 68,
+        "startLoc": {
+          "column": 4,
+          "line": 68,
+          "position": 1988
+        }
+      },
+      "tokens": 192
+    },
+    {
+      "firstFile": {
+        "end": 56,
+        "endLoc": {
+          "column": 14,
+          "line": 56,
+          "position": 2232
+        },
+        "name": "tor-uptime-monitor/scripts/build-release.sh",
+        "start": 48,
+        "startLoc": {
+          "column": 0,
+          "line": 48,
+          "position": 1872
+        }
+      },
+      "format": "bash",
+      "fragment": "# The [arch] argument only names the tarball; make sure the binary really is\n# that architecture (catches cross-build/environment mistakes).\ncase \"$ARCH\" in\n  amd64) want_machine=\"x86-64\" ;;\n  arm64) want_machine=\"aarch64\" ;;\n  *) echo \"unsupported arch '$ARCH' (need amd64 or arm64)\" >&2; exit 1 ;;\nesac\nif command -v file >/dev/null 2>&1; then\n  got_machine=\"$(file -b target/release/tor-uptime-monitor | grep -oE 'x86-64|aarch64' | head -1)\"",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 68,
+        "endLoc": {
+          "column": 14,
+          "line": 68,
+          "position": 3130
+        },
+        "name": "torrent-fish/scripts/build-release.sh",
+        "start": 60,
+        "startLoc": {
+          "column": 0,
+          "line": 60,
+          "position": 2770
+        }
+      },
+      "tokens": 50
+    },
+    {
+      "firstFile": {
+        "end": 54,
+        "endLoc": {
+          "column": 6,
+          "line": 54,
+          "position": 2142
+        },
+        "name": "tor-uptime-monitor/scripts/install.sh",
+        "start": 40,
+        "startLoc": {
+          "column": 0,
+          "line": 40,
+          "position": 1550
+        }
+      },
+      "format": "bash",
+      "fragment": "arch=\"$(uname -m)\"\ncase \"$arch\" in\n  x86_64 | amd64) arch=amd64 ;;\n  aarch64 | arm64) arch=arm64 ;;\n  *) die \"unsupported architecture '$arch'. Only amd64 and arm64 releases are built; see https://github.com/${REPO}/releases\" ;;\nesac\n\nif [ \"$VERSION\" = \"latest\" ]; then\n  say \"checking for the latest release...\"\n  VERSION=\"$(curl -fsSL \"https://api.github.com/repos/${REPO}/releases/latest\" \\\n    | grep -o '\"tag_name\": *\"[^\"]*\"' | head -1 | cut -d '\"' -f4)\"\n  [ -n \"$VERSION\" ] || die \"could not determine the latest release from the GitHub API (set VERSION=vX.Y.Z to skip this)\"\nfi\n\nasset=\"tor-uptime-monitor-${VERSION}-linux-${arch}.tar.gz\"",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 15,
+      "secondFile": {
+        "end": 56,
+        "endLoc": {
+          "column": 6,
+          "line": 56,
+          "position": 2269
+        },
+        "name": "torrent-fish/scripts/install.sh",
+        "start": 42,
+        "startLoc": {
+          "column": 0,
+          "line": 42,
+          "position": 1677
+        }
+      },
+      "tokens": 95
+    },
+    {
+      "firstFile": {
+        "end": 76,
+        "endLoc": {
+          "column": 47,
+          "line": 76,
+          "position": 2922
+        },
+        "name": "tor-uptime-monitor/scripts/install.sh",
+        "start": 66,
+        "startLoc": {
+          "column": 0,
+          "line": 66,
+          "position": 2444
+        }
+      },
+      "format": "bash",
+      "fragment": "tmpdir=\"$(mktemp -d)\"\ntrap 'rm -rf \"$tmpdir\"' EXIT INT TERM\n\nsay \"downloading ${url}\"\ncurl -fsSL \"$url\" -o \"${tmpdir}/${asset}\" \\\n  || die \"download failed - is '${VERSION}' a real release with a linux/${arch} build?\"\n\n# Verify against the release's SHA256SUMS when it is available (best effort).\nif curl -fsSL \"https://github.com/${REPO}/releases/download/${VERSION}/SHA256SUMS\" \\\n     -o \"${tmpdir}/SHA256SUMS\" 2>/dev/null; then\n  if command -v sha256sum >/dev/null 2>&1; then",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 79,
+        "endLoc": {
+          "column": 47,
+          "line": 79,
+          "position": 3080
+        },
+        "name": "torrent-fish/scripts/install.sh",
+        "start": 69,
+        "startLoc": {
+          "column": 0,
+          "line": 69,
+          "position": 2602
+        }
+      },
+      "tokens": 56
+    },
+    {
+      "firstFile": {
+        "end": 89,
+        "endLoc": {
+          "column": 4,
+          "line": 89,
+          "position": 3385
+        },
+        "name": "tor-uptime-monitor/scripts/install.sh",
+        "start": 77,
+        "startLoc": {
+          "column": 4,
+          "line": 77,
+          "position": 2927
+        }
+      },
+      "format": "bash",
+      "fragment": "    expected=\"$(awk -v a=\"${asset}\" '{n=$2; sub(/^\\.\\//,\"\",n); if(n==a){print $1; exit}}' \"${tmpdir}/SHA256SUMS\")\"\n    if [ -n \"$expected\" ]; then\n      actual=\"$(sha256sum \"${tmpdir}/${asset}\" | awk '{print $1}')\"\n      [ \"$expected\" = \"$actual\" ] || die \"checksum mismatch for ${asset}\"\n      say \"checksum ok\"\n    else\n      say \"note: ${asset} not listed in SHA256SUMS; skipping checksum check\"\n    fi\n  fi\nfi\n\ntar -C \"$tmpdir\" -xzf \"${tmpdir}/${asset}\"\npkg=\"${tmpdir}/tor-uptime-monitor-${VERSION}-linux-${arch}\"",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 94,
+        "endLoc": {
+          "column": 4,
+          "line": 94,
+          "position": 3676
+        },
+        "name": "torrent-fish/scripts/install.sh",
+        "start": 82,
+        "startLoc": {
+          "column": 4,
+          "line": 82,
+          "position": 3218
+        }
+      },
+      "tokens": 63
+    },
+    {
+      "firstFile": {
+        "end": 31,
+        "endLoc": {
+          "column": 12,
+          "line": 31,
+          "position": 628
+        },
+        "name": "torrent-fish/.github/workflows/ci.yml",
+        "start": 23,
+        "startLoc": {
+          "column": 8,
+          "line": 23,
+          "position": 333
+        }
+      },
+      "format": "yaml",
+      "fragment": "        run: |\n          sudo apt-get update\n          sudo apt-get install -y --no-install-recommends \\\n            libtorrent-rasterbar-dev libboost-system-dev libssl-dev \\\n            pkg-config build-essential cmake\n\n      - name: Set up Rust\n        uses: dtolnay/rust-toolchain@stable\n        with:",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 34,
+        "endLoc": {
+          "column": 7,
+          "line": 34,
+          "position": 857
+        },
+        "name": "torrent-fish/.github/workflows/docker.yml",
+        "start": 25,
+        "startLoc": {
+          "column": 8,
+          "line": 25,
+          "position": 566
+        }
+      },
+      "tokens": 59
+    },
+    {
+      "firstFile": {
+        "end": 532,
+        "endLoc": {
+          "column": 5,
+          "line": 532,
+          "position": 18755
+        },
+        "name": "torrent-fish/src/main.rs",
+        "start": 523,
+        "startLoc": {
+          "column": 37,
+          "line": 523,
+          "position": 18498
+        }
+      },
+      "format": "rust",
+      "fragment": "            \"torrent-fish-test-{}-{}\",\n            std::process::id(),\n            std::time::SystemTime::now()\n                .duration_since(std::time::UNIX_EPOCH)\n                .unwrap()\n                .as_nanos()\n        ));\n        std::fs::create_dir_all(&p).unwrap();\n        p\n    }",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 36,
+        "endLoc": {
+          "column": 1,
+          "line": 36,
+          "position": 1334
+        },
+        "name": "torrent-fish/tests/announce.rs",
+        "start": 27,
+        "startLoc": {
+          "column": 28,
+          "line": 27,
+          "position": 1113
+        }
+      },
+      "tokens": 63
+    },
+    {
+      "firstFile": {
+        "end": 532,
+        "endLoc": {
+          "column": 5,
+          "line": 532,
+          "position": 18755
+        },
+        "name": "torrent-fish/src/main.rs",
+        "start": 523,
+        "startLoc": {
+          "column": 37,
+          "line": 523,
+          "position": 18498
+        }
+      },
+      "format": "rust",
+      "fragment": "            \"torrent-fish-test-{}-{}\",\n            std::process::id(),\n            std::time::SystemTime::now()\n                .duration_since(std::time::UNIX_EPOCH)\n                .unwrap()\n                .as_nanos()\n        ));\n        std::fs::create_dir_all(&p).unwrap();\n        p\n    }",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 35,
+        "endLoc": {
+          "column": 1,
+          "line": 35,
+          "position": 1095
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 26,
+        "startLoc": {
+          "column": 28,
+          "line": 26,
+          "position": 874
+        }
+      },
+      "tokens": 63
+    },
+    {
+      "firstFile": {
+        "end": 532,
+        "endLoc": {
+          "column": 5,
+          "line": 532,
+          "position": 18755
+        },
+        "name": "torrent-fish/src/main.rs",
+        "start": 523,
+        "startLoc": {
+          "column": 37,
+          "line": 523,
+          "position": 18498
+        }
+      },
+      "format": "rust",
+      "fragment": "            \"torrent-fish-test-{}-{}\",\n            std::process::id(),\n            std::time::SystemTime::now()\n                .duration_since(std::time::UNIX_EPOCH)\n                .unwrap()\n                .as_nanos()\n        ));\n        std::fs::create_dir_all(&p).unwrap();\n        p\n    }",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 10,
+      "secondFile": {
+        "end": 34,
+        "endLoc": {
+          "column": 1,
+          "line": 34,
+          "position": 1112
+        },
+        "name": "torrent-fish/tests/serve_metadata.rs",
+        "start": 25,
+        "startLoc": {
+          "column": 27,
+          "line": 25,
+          "position": 891
+        }
+      },
+      "tokens": 63
+    },
+    {
+      "firstFile": {
+        "end": 26,
+        "endLoc": {
+          "column": 19,
+          "line": 26,
+          "position": 1084
+        },
+        "name": "torrent-fish/tests/announce.rs",
+        "start": 18,
+        "startLoc": {
+          "column": 34,
+          "line": 18,
+          "position": 910
+        }
+      },
+      "format": "rust",
+      "fragment": "use std::time::{Duration, Instant};\n\nfn bin() -> PathBuf {\n    PathBuf::from(env!(\"CARGO_BIN_EXE_torrent-fish\"))\n}\n\nfn tempdir(tag: &str) -> PathBuf {\n    let mut p = std::env::temp_dir();\n    p.push(format!(",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 25,
+        "endLoc": {
+          "column": 19,
+          "line": 25,
+          "position": 845
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 17,
+        "startLoc": {
+          "column": 1,
+          "line": 17,
+          "position": 671
+        }
+      },
+      "tokens": 54
+    },
+    {
+      "firstFile": {
+        "end": 25,
+        "endLoc": {
+          "column": 19,
+          "line": 25,
+          "position": 845
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 14,
+        "startLoc": {
+          "column": 0,
+          "line": 14,
+          "position": 562
+        }
+      },
+      "format": "rust",
+      "fragment": "const FIXTURE: &str = concat!(\n    env!(\"CARGO_MANIFEST_DIR\"),\n    \"/tests/fixtures/big-buck-bunny.torrent\"\n);\n\nfn bin() -> PathBuf {\n    PathBuf::from(env!(\"CARGO_BIN_EXE_torrent-fish\"))\n}\n\nfn tempdir(tag: &str) -> PathBuf {\n    let mut p = std::env::temp_dir();\n    p.push(format!(",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 12,
+      "secondFile": {
+        "end": 24,
+        "endLoc": {
+          "column": 19,
+          "line": 24,
+          "position": 863
+        },
+        "name": "torrent-fish/tests/serve_metadata.rs",
+        "start": 13,
+        "startLoc": {
+          "column": 0,
+          "line": 13,
+          "position": 580
+        }
+      },
+      "tokens": 71
+    },
+    {
+      "firstFile": {
+        "end": 209,
+        "endLoc": {
+          "column": 13,
+          "line": 209,
+          "position": 6990
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 199,
+        "startLoc": {
+          "column": 20,
+          "line": 199,
+          "position": 6723
+        }
+      },
+      "format": "rust",
+      "fragment": "    let port = 17861u16;\n    let mut child = Command::new(bin())\n        .arg(\"-s\")\n        .arg(&save)\n        .arg(\"-p\")\n        .arg(port.to_string())\n        .arg(\"--rss\")\n        .arg(server.feed_url())\n        .arg(\"--rss-allow-private\")\n        .arg(\"--rss-refresh\")\n        .arg(\"0\")",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 267,
+        "endLoc": {
+          "column": 13,
+          "line": 267,
+          "position": 8982
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 257,
+        "startLoc": {
+          "column": 20,
+          "line": 257,
+          "position": 8715
+        }
+      },
+      "tokens": 67
+    },
+    {
+      "firstFile": {
+        "end": 209,
+        "endLoc": {
+          "column": 13,
+          "line": 209,
+          "position": 6990
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 199,
+        "startLoc": {
+          "column": 20,
+          "line": 199,
+          "position": 6723
+        }
+      },
+      "format": "rust",
+      "fragment": "    let port = 17861u16;\n    let mut child = Command::new(bin())\n        .arg(\"-s\")\n        .arg(&save)\n        .arg(\"-p\")\n        .arg(port.to_string())\n        .arg(\"--rss\")\n        .arg(server.feed_url())\n        .arg(\"--rss-allow-private\")\n        .arg(\"--rss-refresh\")\n        .arg(\"0\")",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 323,
+        "endLoc": {
+          "column": 13,
+          "line": 323,
+          "position": 10788
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 313,
+        "startLoc": {
+          "column": 20,
+          "line": 313,
+          "position": 10521
+        }
+      },
+      "tokens": 67
+    },
+    {
+      "firstFile": {
+        "end": 209,
+        "endLoc": {
+          "column": 13,
+          "line": 209,
+          "position": 6990
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 199,
+        "startLoc": {
+          "column": 20,
+          "line": 199,
+          "position": 6723
+        }
+      },
+      "format": "rust",
+      "fragment": "    let port = 17861u16;\n    let mut child = Command::new(bin())\n        .arg(\"-s\")\n        .arg(&save)\n        .arg(\"-p\")\n        .arg(port.to_string())\n        .arg(\"--rss\")\n        .arg(server.feed_url())\n        .arg(\"--rss-allow-private\")\n        .arg(\"--rss-refresh\")\n        .arg(\"0\")",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 371,
+        "endLoc": {
+          "column": 13,
+          "line": 371,
+          "position": 12230
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 361,
+        "startLoc": {
+          "column": 20,
+          "line": 361,
+          "position": 11963
+        }
+      },
+      "tokens": 67
+    },
+    {
+      "firstFile": {
+        "end": 207,
+        "endLoc": {
+          "column": 13,
+          "line": 207,
+          "position": 6924
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 199,
+        "startLoc": {
+          "column": 20,
+          "line": 199,
+          "position": 6723
+        }
+      },
+      "format": "rust",
+      "fragment": "    let port = 17861u16;\n    let mut child = Command::new(bin())\n        .arg(\"-s\")\n        .arg(&save)\n        .arg(\"-p\")\n        .arg(port.to_string())\n        .arg(\"--rss\")\n        .arg(server.feed_url())\n        .arg(\"--rss-allow-private\")",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 414,
+        "endLoc": {
+          "column": 13,
+          "line": 414,
+          "position": 13622
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 406,
+        "startLoc": {
+          "column": 20,
+          "line": 406,
+          "position": 13421
+        }
+      },
+      "tokens": 57
+    },
+    {
+      "firstFile": {
+        "end": 211,
+        "endLoc": {
+          "column": 31,
+          "line": 211,
+          "position": 7058
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 199,
+        "startLoc": {
+          "column": 20,
+          "line": 199,
+          "position": 6723
+        }
+      },
+      "format": "rust",
+      "fragment": "    let port = 17861u16;\n    let mut child = Command::new(bin())\n        .arg(\"-s\")\n        .arg(&save)\n        .arg(\"-p\")\n        .arg(port.to_string())\n        .arg(\"--rss\")\n        .arg(server.feed_url())\n        .arg(\"--rss-allow-private\")\n        .arg(\"--rss-refresh\")\n        .arg(\"0\")\n        .env(\"TF_METRICS\", \"1\")\n        .env(\"TF_METRICS_SECS\", \"4\")",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 454,
+        "endLoc": {
+          "column": 31,
+          "line": 454,
+          "position": 14946
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 442,
+        "startLoc": {
+          "column": 20,
+          "line": 442,
+          "position": 14611
+        }
+      },
+      "tokens": 81
+    },
+    {
+      "firstFile": {
+        "end": 227,
+        "endLoc": {
+          "column": 31,
+          "line": 227,
+          "position": 7577
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 219,
+        "startLoc": {
+          "column": 56,
+          "line": 219,
+          "position": 7345
+        }
+      },
+      "format": "rust",
+      "fragment": "    assert!(server.hits() >= 1, \"feed was never fetched\");\n\n    let served_name = probe_metadata(&staged, port);\n    let metrics = read_metrics(&mut child).expect(\"metrics output\");\n    let _ = child.wait();\n\n    assert_eq!(\n        served_name.as_deref(),\n        Some(\"Big Buck Bunny\"),",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 124,
+        "endLoc": {
+          "column": 31,
+          "line": 124,
+          "position": 3861
+        },
+        "name": "torrent-fish/tests/serve_metadata.rs",
+        "start": 116,
+        "startLoc": {
+          "column": 49,
+          "line": 116,
+          "position": 3629
+        }
+      },
+      "tokens": 51
+    },
+    {
+      "firstFile": {
+        "end": 273,
+        "endLoc": {
+          "column": 52,
+          "line": 273,
+          "position": 9158
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 259,
+        "startLoc": {
+          "column": 13,
+          "line": 259,
+          "position": 8773
+        }
+      },
+      "format": "rust",
+      "fragment": "        .arg(\"-s\")\n        .arg(&save)\n        .arg(\"-p\")\n        .arg(port.to_string())\n        .arg(\"--rss\")\n        .arg(server.feed_url())\n        .arg(\"--rss-allow-private\")\n        .arg(\"--rss-refresh\")\n        .arg(\"1\")\n        .stdout(Stdio::null())\n        .stderr(Stdio::null())\n        .spawn()\n        .expect(\"spawn torrent-fish\");\n\n    std::thread::sleep(Duration::from_millis(1200));",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 15,
+      "secondFile": {
+        "end": 329,
+        "endLoc": {
+          "column": 52,
+          "line": 329,
+          "position": 10964
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 315,
+        "startLoc": {
+          "column": 13,
+          "line": 315,
+          "position": 10579
+        }
+      },
+      "tokens": 98
+    },
+    {
+      "firstFile": {
+        "end": 273,
+        "endLoc": {
+          "column": 45,
+          "line": 273,
+          "position": 9151
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 259,
+        "startLoc": {
+          "column": 13,
+          "line": 259,
+          "position": 8773
+        }
+      },
+      "format": "rust",
+      "fragment": "        .arg(\"-s\")\n        .arg(&save)\n        .arg(\"-p\")\n        .arg(port.to_string())\n        .arg(\"--rss\")\n        .arg(server.feed_url())\n        .arg(\"--rss-allow-private\")\n        .arg(\"--rss-refresh\")\n        .arg(\"1\")\n        .stdout(Stdio::null())\n        .stderr(Stdio::null())\n        .spawn()\n        .expect(\"spawn torrent-fish\");\n\n    std::thread::sleep(Duration::from_millis(1200));",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 15,
+      "secondFile": {
+        "end": 377,
+        "endLoc": {
+          "column": 45,
+          "line": 377,
+          "position": 12399
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 363,
+        "startLoc": {
+          "column": 13,
+          "line": 363,
+          "position": 12021
+        }
+      },
+      "tokens": 94
+    },
+    {
+      "firstFile": {
+        "end": 425,
+        "endLoc": {
+          "column": 29,
+          "line": 425,
+          "position": 13984
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 413,
+        "startLoc": {
+          "column": 30,
+          "line": 413,
+          "position": 13607
+        }
+      },
+      "format": "rust",
+      "fragment": "        .arg(server.feed_url())\n        .arg(\"--rss-refresh\")\n        .arg(\"0\")\n        .env(\"TF_METRICS\", \"1\")\n        .env(\"TF_METRICS_SECS\", \"2\")\n        .stdout(Stdio::piped())\n        .stderr(Stdio::null())\n        .spawn()\n        .expect(\"spawn torrent-fish\");\n\n    let metrics = read_metrics(&mut child).expect(\"metrics output\");\n    let status = child.wait().unwrap();\n    assert!(status.success(), \"process exited unsuccessfully\");",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 463,
+        "endLoc": {
+          "column": 25,
+          "line": 463,
+          "position": 15219
+        },
+        "name": "torrent-fish/tests/rss_feed.rs",
+        "start": 450,
+        "startLoc": {
+          "column": 34,
+          "line": 450,
+          "position": 14833
+        }
+      },
+      "tokens": 92
+    },
+    {
+      "firstFile": {
+        "end": 50,
+        "endLoc": {
+          "column": 13,
+          "line": 50,
+          "position": 957
+        },
+        "name": "workers-email-archiver/.github/workflows/ci.yml",
+        "start": 38,
+        "startLoc": {
+          "column": 20,
+          "line": 38,
+          "position": 676
+        }
+      },
+      "format": "yaml",
+      "fragment": "      - name: Check formatting\n        run: npm run format:check\n\n      - name: Typecheck\n        run: npm run typecheck\n\n      - name: Run unit tests with coverage\n        run: npm run test:coverage\n\n      - name: Run workers-runtime integration tests\n        run: npm run test:runtime\n\n      - name: Verify worker bundles",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 13,
+      "secondFile": {
+        "end": 46,
+        "endLoc": {
+          "column": 13,
+          "line": 46,
+          "position": 855
+        },
+        "name": "workers-email-archiver/.github/workflows/deploy.yml",
+        "start": 34,
+        "startLoc": {
+          "column": 21,
+          "line": 34,
+          "position": 574
+        }
+      },
+      "tokens": 51
+    },
+    {
+      "firstFile": {
+        "end": 71,
+        "endLoc": {
+          "column": 13,
+          "line": 71,
+          "position": 1391
+        },
+        "name": "workers-email-archiver/.github/workflows/ci.yml",
+        "start": 58,
+        "startLoc": {
+          "column": 4,
+          "line": 58,
+          "position": 1132
+        }
+      },
+      "format": "yaml",
+      "fragment": "    steps:\n      - name: Checkout\n        uses: actions/checkout@v4\n\n      - name: Set up Node\n        uses: actions/setup-node@v4\n        with:\n          node-version: 22\n          cache: npm\n\n      - name: Install dependencies\n        run: npm ci\n\n      - name: Audit production dependencies",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 14,
+      "secondFile": {
+        "end": 34,
+        "endLoc": {
+          "column": 13,
+          "line": 34,
+          "position": 566
+        },
+        "name": "workers-email-archiver/.github/workflows/deploy.yml",
+        "start": 21,
+        "startLoc": {
+          "column": 4,
+          "line": 21,
+          "position": 307
+        }
+      },
+      "tokens": 50
+    },
+    {
+      "firstFile": {
+        "end": 543,
+        "endLoc": {
+          "column": 7,
+          "line": 543,
+          "position": 17765
+        },
+        "name": "workers-email-archiver/test/index.test.ts",
+        "start": 535,
+        "startLoc": {
+          "column": 67,
+          "line": 535,
+          "position": 17520
+        }
+      },
+      "format": "typescript",
+      "fragment": "\tit('applies an 8s per-attempt timeout inside a 25s overall budget', async () => {\n\t\tconst timeouts: number[] = [];\n\t\tconst realTimeout = AbortSignal.timeout.bind(AbortSignal);\n\t\tvi.spyOn(AbortSignal, 'timeout').mockImplementation((ms: number) => {\n\t\t\ttimeouts.push(ms);\n\t\t\treturn realTimeout(ms);\n\t\t});\n\n\t\tawait runEmail(makeMessage({}));",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 555,
+        "endLoc": {
+          "column": 5,
+          "line": 555,
+          "position": 18139
+        },
+        "name": "workers-email-archiver/test/index.test.ts",
+        "start": 548,
+        "startLoc": {
+          "column": 60,
+          "line": 548,
+          "position": 17897
+        }
+      },
+      "tokens": 62
+    }
+  ],
+  "statistics": {
+    "detectionDate": "2026-12-13T16:37:26.618Z",
+    "formats": {
+      "bash": {
+        "clones": 13,
+        "duplicatedLines": 165,
+        "duplicatedTokens": 938,
+        "lines": 6106,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 2.7022600720602687,
+        "percentageTokens": 3.7047276748686757,
+        "sources": 43,
+        "tokens": 25319
+      },
+      "c-header": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 84,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 1,
+        "tokens": 449
+      },
+      "cpp": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 372,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 1,
+        "tokens": 2875
+      },
+      "diff": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 46,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 1,
+        "tokens": 292
+      },
+      "docker": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 233,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 6,
+        "tokens": 1281
+      },
+      "markdown": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 2985,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 27,
+        "tokens": 57090
+      },
+      "mermaid": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 22,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 1,
+        "tokens": 323
+      },
+      "python": {
+        "clones": 13,
+        "duplicatedLines": 169,
+        "duplicatedTokens": 1083,
+        "lines": 6386,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 2.646414030692139,
+        "percentageTokens": 2.9992522639785095,
+        "sources": 39,
+        "tokens": 36109
+      },
+      "rust": {
+        "clones": 87,
+        "duplicatedLines": 1038,
+        "duplicatedTokens": 7513,
+        "lines": 28867,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 3.595801434163578,
+        "percentageTokens": 4.136499529255012,
+        "sources": 86,
+        "tokens": 181627
+      },
+      "text": {
+        "clones": 1,
+        "duplicatedLines": 2,
+        "duplicatedTokens": 56,
+        "lines": 109,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 1.834862385321101,
+        "percentageTokens": 4.76595744680851,
+        "sources": 7,
+        "tokens": 1175
+      },
+      "toml": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 463,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 9,
+        "tokens": 1803
+      },
+      "txt": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 674,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 1,
+        "tokens": 6292
+      },
+      "typescript": {
+        "clones": 1,
+        "duplicatedLines": 9,
+        "duplicatedTokens": 62,
+        "lines": 1085,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.8294930875576038,
+        "percentageTokens": 0.8511806699615596,
+        "sources": 5,
+        "tokens": 7284
+      },
+      "yaml": {
+        "clones": 14,
+        "duplicatedLines": 192,
+        "duplicatedTokens": 966,
+        "lines": 1554,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 12.355212355212355,
+        "percentageTokens": 13.052290231049856,
+        "sources": 25,
+        "tokens": 7401
+      }
+    },
+    "total": {
+      "clones": 129,
+      "duplicatedLines": 1575,
+      "duplicatedTokens": 10618,
+      "lines": 48986,
+      "newClones": 0,
+      "newDuplicatedLines": 0,
+      "percentage": 3.215204344098314,
+      "percentageTokens": 3.224219604032552,
+      "sources": 252,
+      "tokens": 329320
+    }
+  }
+}

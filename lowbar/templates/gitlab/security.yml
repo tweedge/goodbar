@@ -1,0 +1,32 @@
+# GitLab CI fragment for security scanning. Include from .gitlab-ci.yml:
+#
+#   include:
+#     - local: .gitlab/security.yml
+#
+# Secret detection and SAST are built into GitLab; the jobs below enable them
+# explicitly and add a dependency audit.
+
+secret-detection:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+sast:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+dependency-audit:
+  image: python:3.12
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  before_script:
+    - python -m pip install --upgrade pip
+    - python -m pip install osv-scanner semgrep
+  script:
+    - osv-scanner -r . || true
+    - semgrep scan --config auto --error

@@ -1,0 +1,25 @@
+# Copy to .github/CODEOWNERS and replace @tweedge with your handle.
+#
+# The point of this file in an agent-assisted repository is not code ownership
+# in the usual sense: it is that changes to the gates and to the oracle cannot
+# be self-approved. With "Require review from Code Owners" enabled in branch
+# protection, an agent cannot weaken a check and merge it in the same PR.
+#
+# CODEOWNERS semantics: the last matching rule wins.
+
+# Default owner for everything.
+/*                       @tweedge
+
+# The gates themselves: workflows, CI config, lint/security configuration.
+/.github/               @tweedge
+/lowbar/                @tweedge
+
+# The oracle: tests and snapshots.
+/tests/                 @tweedge
+/test/                  @tweedge
+/__tests__/             @tweedge
+*.test.ts               @tweedge
+*.spec.ts               @tweedge
+*_test.py               @tweedge
+test_*.py               @tweedge
+*.bats                  @tweedge

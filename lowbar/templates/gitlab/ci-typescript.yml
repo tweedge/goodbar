@@ -1,0 +1,21 @@
+# GitLab CI fragment for TypeScript / JavaScript. Include from .gitlab-ci.yml:
+#
+#   include:
+#     - local: .gitlab/ci-typescript.yml
+
+.node-base:
+  image: node:22
+  before_script:
+    - npm ci
+
+node-quality:
+  extends: .node-base
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - npx eslint .
+    - npx tsc --noEmit
+    - npm test -- --run || npm test
+    - npm audit --audit-level=high

@@ -175,7 +175,7 @@ pub static CONTROLS: &[Control] = &[
     // ------------------------------------------------------------ governance
     Control {
         id: "branch-protection",
-        title: "Default branch is protected with required checks and a required review",
+        title: "Default branch is protected with required checks and a pull request",
         category: "governance",
         tier: "required",
         enforced: "Nothing merges to the default branch without required status checks passing and a pull request, force pushes and deletion are blocked, and no bypass is granted.",
@@ -185,8 +185,9 @@ pub static CONTROLS: &[Control] = &[
         applies_to: ALL,
         remediation: RemediationDef::steps(&[
             "Enable branch protection (or a ruleset) on the default branch.",
-            "Require status checks to pass, require at least 1 approving review, and enable 'dismiss stale reviews'.",
-            "If CODEOWNERS exists, enable 'require review from Code Owners'.",
+            "Require status checks to pass and require a pull request.",
+            "Block force pushes and branch deletion, and leave the bypass list empty.",
+            "For an approving review, see `review-required`.",
             "Or import the shipped ruleset: Settings > Rules > Rulesets > New ruleset > Import a ruleset, with `goodbar template github/ruleset.json`.",
             "Verify with: gh api repos/OWNER/REPO/rulesets",
         ])

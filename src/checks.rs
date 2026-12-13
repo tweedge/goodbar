@@ -751,12 +751,29 @@ fn check_review_required(ctx: &Context) -> Result {
         .remediation(fix)
 }
 
+/// True when a CODEOWNERS file names an owner for the CI configuration and the
+/// test paths - the same coverage `codeowners-gates` asks for.
 fn has_code_owner(ctx: &Context) -> bool {
-    CODEOWNER_PATHS
+    let Some(path) = CODEOWNER_PATHS.iter().find(|path| ctx.has_file(path)) else {
+        return false;
+    };
+    let rules = codeowners_rules(&read_text(&ctx.root.join(path)).unwrap_or_default());
+    if rules.is_empty() {
+        return false;
+    }
+    let mut targets: Vec<String> = ctx
+        .files
         .iter()
-        .find(|path| ctx.has_file(path))
-        .is_some_and(|path| {
-            !codeowners_rules(&read_text(&ctx.root.join(path)).unwrap_or_default()).is_empty()
+        .find(|f| f.starts_with(".github/workflows/") || *f == ".gitlab-ci.yml")
+        .cloned()
+        .into_iter()
+        .collect();
+    targets.extend(test_paths(ctx).into_iter().take(2));
+    !targets.is_empty()
+        && targets.iter().all(|target| {
+            rules
+                .iter()
+                .any(|(pattern, _)| codeowner_matches(target, pattern))
         })
 }
 
@@ -771,7 +788,7 @@ fn review_rung(
     let any = |pick: fn(&Provided) -> bool| pick(classic) || pick(rules);
     let approvals = classic.approvals.max(rules.approvals);
     let mut rung = 0;
-    if any(|p| p.pull_request) && has_code_owner {
+    if any(|p| p.pull_request) && any(|p| p.status_checks) && has_code_owner {
         rung = 1;
     }
     if rung == 1 && approvals >= 1 && any(|p| p.dismiss_stale) && any(|p| p.code_owner_review) {
@@ -2208,6 +2225,7 @@ mod tests {
     fn the_review_ladder_counts_its_rungs() {
         let solo = Provided {
             pull_request: true,
+            status_checks: true,
             ..Provided::default()
         };
         let team = Provided {

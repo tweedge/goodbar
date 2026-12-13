@@ -37,10 +37,9 @@
 #   team      - two or more contributors. One approving review is required.
 #   hardened  - regulated or high-risk. Two approving reviews are required.
 #
-# Move up when the repository grows: the audit's Ladders section names the
-# next rung and what it needs.
-profile = "solo"
-
 [meta]
 name = "default"
 description = "The default minimum bar. No overrides."
+# Move up when the repository grows: the audit's Ladders section names the
+# next rung and what it needs.
+profile = "solo"

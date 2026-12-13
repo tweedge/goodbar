@@ -222,8 +222,11 @@ pub fn render_markdown(ctx: &Context, checked: &[Checked], grade: &Grade) -> Str
         ));
     }
 
-    for ladder in crate::checks::ladders(ctx) {
+    let ladders = crate::checks::ladders(ctx);
+    if !ladders.is_empty() {
         out.push_str("## Ladders\n\n");
+    }
+    for ladder in ladders {
         let title = ladder["title"].as_str().unwrap_or("");
         let rungs = ladder["rungs"].as_array().map_or(&[][..], Vec::as_slice);
         let expected = ladder["expected"].as_u64().unwrap_or(1);
@@ -231,12 +234,13 @@ pub fn render_markdown(ctx: &Context, checked: &[Checked], grade: &Grade) -> Str
         let current = ladder["current"].as_u64();
         let level = |rung: u64| {
             rungs
-                .get(rung as usize - 1)
+                .get(rung.saturating_sub(1) as usize)
                 .and_then(|r| r["level"].as_str())
                 .unwrap_or("?")
                 .to_string()
         };
         let position = match current {
+            Some(0) => "below rung 1 (no pull request rule, or no code owner)".to_string(),
             Some(current) => {
                 let verdict = if current >= expected {
                     "at or above the rung your profile expects"

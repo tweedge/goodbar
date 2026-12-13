@@ -247,7 +247,7 @@ Not every repository has the same number of people. The baseline declares a prof
 |---|---|---|
 | `solo` (default) | one maintainer | `review-required` is recommended, not required: GitHub does not let an author approve their own pull request, so a one-person repository can reach grade A |
 | `team` | two or more contributors | `review-required` is required: one approving review before merge |
-| `hardened` | regulated or high-risk | `review-required` is required at two approvals |
+| `hardened` | regulated or high-risk | `review-required` is required, and the ladder expects two approvals |
 
 A ladder is reported, never graded. The audit shows the rung the repository has reached, the rung its profile expects, and the next rung with what it needs and when to take it:
 

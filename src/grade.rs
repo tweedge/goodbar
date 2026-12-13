@@ -88,6 +88,7 @@ pub fn effective_tier(control: &Control, baseline: &Value) -> (&'static str, Opt
                 "tier": tier,
                 "reason": format!("profile `{name}`"),
                 "profile": name,
+                "default": true,
                 "expires": Value::Null,
                 "expired": false,
                 "source": baseline.get("path"),
@@ -151,7 +152,14 @@ pub fn run_checks(ctx: &Context) -> Vec<Checked> {
                 }
             };
             if let Some(record) = record {
-                result.details["baseline_override"] = record;
+                // A profile default is not a waiver; keep the two apart so a
+                // consumer can tell them apart.
+                let key = if record.get("default").and_then(Value::as_bool) == Some(true) {
+                    "profile_default"
+                } else {
+                    "baseline_override"
+                };
+                result.details[key] = record;
             }
             (*control, result, tier)
         })
@@ -254,10 +262,11 @@ mod tests {
             effective_tier(control, &json!({ "meta": { "profile": "solo" } })).0,
             "recommended"
         );
-        assert_eq!(
-            effective_tier(control, &json!({ "meta": { "profile": "team" } })).0,
-            "required"
-        );
+        let (tier, record) = effective_tier(control, &json!({ "meta": { "profile": "team" } }));
+        assert_eq!(tier, "required");
+        let record = record.expect("profile record");
+        assert_eq!(record["default"], true);
+        assert_eq!(record["reason"], "profile `team`");
         assert_eq!(
             effective_tier(control, &json!({ "meta": { "profile": "hardened" } })).0,
             "required"
@@ -272,7 +281,13 @@ mod tests {
             "meta": { "profile": "team" },
             "overrides": { "review-required": { "tier": "advisory", "reason": "pair programming" } }
         });
-        assert_eq!(effective_tier(control, &overridden).0, "advisory");
+        let (tier, record) = effective_tier(control, &overridden);
+        assert_eq!(tier, "advisory");
+        assert_eq!(
+            record.expect("override record")["default"],
+            Value::Null,
+            "an explicit override is not a profile default"
+        );
 
         let other = CONTROLS
             .iter()

@@ -1,18 +1,8 @@
 # Static analysis, type systems, and security scanning
 
-Verified 2026-12-13. Every source was confirmed by a successful
-Crossref/OpenAlex/arXiv fetch returning the title (most returned the abstract).
-Findings are paraphrased from retrieved text only; three sources are
-title-verified only and are marked as such. Unverified leads are quarantined at
-the end.
+Verified 2026-12-13. Every source was confirmed by a successful Crossref/OpenAlex/arXiv fetch returning the title (most returned the abstract). Findings are paraphrased from retrieved text only; three sources are title-verified only and are marked as such. Unverified leads are quarantined at the end.
 
-**Bottom line for gate design:** static analysis has *high precision and poor
-recall* — it should be a blocking gate for the defect classes it is good at
-(known-vulnerability patterns, credential leakage, dependency declaration,
-deprecation) and must never be read as "the code is safe". The two biggest
-enforcement failures are not tool quality but **scope** (gates that do not cover
-all files) and **suppression** (warnings that get silenced and never
-re-examined).
+**Bottom line for gate design:** static analysis has *high precision and poor recall* — it should be a blocking gate for the defect classes it is good at (known-vulnerability patterns, credential leakage, dependency declaration, deprecation) and must never be read as "the code is safe". The two biggest enforcement failures are not tool quality but **scope** (gates that do not cover all files) and **suppression** (warnings that get silenced and never re-examined).
 
 ---
 
@@ -29,19 +19,10 @@ re-examined).
 
 **Design consequences.**
 
-- **Layer multiple analyzers.** They are complementary and each misses most bugs
-  (Habib & Pradel). One linter is not a gate.
-- **Scope every gate to the whole repo, and prove it.** Our own measurement
-  found `modmento`'s CI lints `src/` and `tests/` while the OAuth token script
-  at the repo root is never linted ([evidence.md](../evidence.md#b4-lint-scope-gap-ruff-0177)).
-  A gate that cannot enumerate what it skipped is not a gate.
-- **Treat suppressions as a reviewed artifact.** Half of all suppressions are
-  dead weight (Hu et al. 2025). Require a justification comment, and re-audit
-  stale suppressions on a schedule. This is also the primary way an agent
-  "accidentally" bypasses a check: `# noqa` / `#[allow(...)]` / `// eslint-disable`
-  with no expiry.
-- **Prefer diff-scoped, actionable findings** (Tricorder's design) over
-  whole-repo warning dumps.
+- **Layer multiple analyzers.** They are complementary and each misses most bugs (Habib & Pradel). One linter is not a gate.
+- **Scope every gate to the whole repo, and prove it.** Our own measurement found `modmento`'s CI lints `src/` and `tests/` while the OAuth token script at the repo root is never linted ([evidence.md](../evidence.md#b4-lint-scope-gap-ruff-0177)). A gate that cannot enumerate what it skipped is not a gate.
+- **Treat suppressions as a reviewed artifact.** Half of all suppressions are dead weight (Hu et al. 2025). Require a justification comment, and re-audit stale suppressions on a schedule. This is also the primary way an agent "accidentally" bypasses a check: `# noqa` / `#[allow(...)]` / `// eslint-disable` with no expiry.
+- **Prefer diff-scoped, actionable findings** (Tricorder's design) over whole-repo warning dumps.
 
 ## 2. Type systems: real but partial, and only if enforced
 
@@ -57,14 +38,9 @@ re-examined).
 
 **Design consequences.**
 
-- **Make type checking blocking.** Di Grazia & Pradel's 78.3% figure is the
-  single most important number here: an advisory type checker is decorative.
-- **Do not sell types as a defect gate.** ~15% of real bugs (Gao et al.), and
-  the language-level defect claims largely collapse under reanalysis (Berger
-  et al.).
-- Types help *maintenance* (Kleinschmager et al.), which is where the
-  grugbrain-style "simple, obvious code" argument has empirical backing — not in
-  catching semantic bugs.
+- **Make type checking blocking.** Di Grazia & Pradel's 78.3% figure is the single most important number here: an advisory type checker is decorative.
+- **Do not sell types as a defect gate.** ~15% of real bugs (Gao et al.), and the language-level defect claims largely collapse under reanalysis (Berger et al.).
+- Types help *maintenance* (Kleinschmager et al.), which is where the grugbrain-style "simple, obvious code" argument has empirical backing — not in catching semantic bugs.
 
 ## 3. SAST: high precision, low recall, no single best tool
 
@@ -76,10 +52,7 @@ re-examined).
 | **An empirical study of security warnings from SAST tools** — Aloraini, Nagappan, Germán, Hayashi, Higo, JSS 2019, DOI 10.1016/j.jss.2019.110427 | 116 C++ projects, six tools; some warning types are far more false-positive-prone than others. |
 | **Benchmarking Static Analysis Tools for Web Security** — Nunes, Medeiros, Fonseca, Neves, Correia, IEEE Trans. Reliability 2018, DOI 10.1109/tr.2018.2839339 | 134 WordPress plugins, five free PHP tools: "the best solution depends on the deployment scenario and class of vulnerability." |
 
-**Design consequences.** Run at least two engines (a pattern engine like Semgrep
-and a query engine like CodeQL) and treat "clean" as "no known-pattern
-vulnerability", never as "secure". Triage policy should be warning-type-aware
-rather than a uniform severity threshold.
+**Design consequences.** Run at least two engines (a pattern engine like Semgrep and a query engine like CodeQL) and treat "clean" as "no known-pattern vulnerability", never as "secure". Triage policy should be warning-type-aware rather than a uniform severity threshold.
 
 ## 4. Secret detection
 
@@ -88,11 +61,7 @@ rather than a uniform severity threshold.
 | **How Bad Can It Git? Characterizing Secret Leakage in Public GitHub Repositories** — Meli, McNiece, Reaves, Williams, NDSS 2019, DOI 10.14722/ndss.2019.23418 | First large-scale longitudinal analysis: leakage "affecting over 100,000 repositories", "thousands of new, unique secrets are leaked every day." |
 | **A Comparative Study of Software Secrets Reporting by Secret Detection Tools** — Basak, Cox, Reaves, Williams, ESEM 2023, DOI 10.1109/esem56168.2023.10304853 | Precision: GitHub Secret Scanner 75%, Gitleaks 46%, a commercial tool 25%. Recall: Gitleaks 88%, SpectralOps 67%, TruffleHog 52%. False positives come from "generic regular expressions and ineffective entropy calculation"; false negatives from "faulty regular expressions, skipping specific file types, and insufficient rulesets." |
 
-**Design consequences.** Enable platform secret scanning **and** push protection
-(our data: 3 of 9 repos have push protection off, 2 have secret scanning off),
-plus a repo-level scanner with history scanning. Expect to tune: the
-precision/recall spread between tools is large and file-type coverage is a
-common blind spot.
+**Design consequences.** Enable platform secret scanning **and** push protection (our data: 3 of 9 repos have push protection off, 2 have secret scanning off), plus a repo-level scanner with history scanning. Expect to tune: the precision/recall spread between tools is large and file-type coverage is a common blind spot.
 
 ## 5. Deprecated, unsafe, and banned APIs
 
@@ -105,16 +74,9 @@ common blind spot.
 
 **Design consequences.**
 
-- **Deprecation must be detected, not declared.** Three quarters of abandoned
-  packages never announce it, so a deprecation gate needs its own signal
-  (registry metadata, last-release age, maintainer activity) rather than relying
-  on upstream notices.
-- **An `unsafe` ban is not sufficient in Rust.** Unsafety is transitive
-  (Evans et al.), so the gate must be dependency-aware — and the actionable
-  version is "every new `unsafe` block requires a written justification and a
-  named reviewer", not a blanket ban.
-- **Banned-API enforcement** has no mature cross-language tool; Semgrep custom
-  rules are the practical route (this is a gap — see §9).
+- **Deprecation must be detected, not declared.** Three quarters of abandoned packages never announce it, so a deprecation gate needs its own signal (registry metadata, last-release age, maintainer activity) rather than relying on upstream notices.
+- **An `unsafe` ban is not sufficient in Rust.** Unsafety is transitive (Evans et al.), so the gate must be dependency-aware — and the actionable version is "every new `unsafe` block requires a written justification and a named reviewer", not a blanket ban.
+- **Banned-API enforcement** has no mature cross-language tool; Semgrep custom rules are the practical route (this is a gap — see §9).
 
 ## 6. Dependency and supply-chain security
 
@@ -138,16 +100,10 @@ common blind spot.
 
 **Design consequences.**
 
-- **Advisory-only dependency security fails.** 69% of developers do not know
-  they have vulnerable dependencies (Kula et al.), so alerts must become
-  blocking checks or auto-PRs. Automated security PRs are cheap and safe
-  (Alfadel: 3.2% breakage) — enable them.
-- **Manifest split is a bad risk proxy** (Latendresse et al.): runtime vs dev
-  does not predict production exposure. Gate on *reachability*, not on which
-  manifest a package sits in.
+- **Advisory-only dependency security fails.** 69% of developers do not know they have vulnerable dependencies (Kula et al.), so alerts must become blocking checks or auto-PRs. Automated security PRs are cheap and safe (Alfadel: 3.2% breakage) — enable them.
+- **Manifest split is a bad risk proxy** (Latendresse et al.): runtime vs dev does not predict production exposure. Gate on *reachability*, not on which manifest a package sits in.
 - **Validate SBOMs, do not just require them** (Rabbi et al.).
-- **Pin, and verify reproducibility where it matters** — only ~62% of npm
-  versions are reproducible (Goswami et al.).
+- **Pin, and verify reproducibility where it matters** — only ~62% of npm versions are reproducible (Goswami et al.).
 
 ## 7. LLM-specific: hallucinated packages and insecure generated code
 
@@ -161,16 +117,9 @@ common blind spot.
 
 **Design consequences.**
 
-- **Every added import must resolve against the registry at PR time.** Package
-  hallucination is the cheapest gate in this entire document to implement and
-  the most specific to AI-assisted work; 5–22% of generated references are
-  hallucinated, and repeated hallucinations are exactly what an attacker
-  registers ("slopsquatting").
-- **Never trust an agent's self-assessment of security.** Perry et al. measured
-  the confidence gap directly; Sajadi et al. measured the defect gap (135 vs 12).
-- **Close the loop**: SAST findings fed back to the authoring model fixed up to
-  55.5% of issues (Fu et al.). A blocking gate that returns actionable findings
-  is more valuable than a report.
+- **Every added import must resolve against the registry at PR time.** Package hallucination is the cheapest gate in this entire document to implement and the most specific to AI-assisted work; 5–22% of generated references are hallucinated, and repeated hallucinations are exactly what an attacker registers ("slopsquatting").
+- **Never trust an agent's self-assessment of security.** Perry et al. measured the confidence gap directly; Sajadi et al. measured the defect gap (135 vs 12).
+- **Close the loop**: SAST findings fed back to the authoring model fixed up to 55.5% of issues (Fu et al.). A blocking gate that returns actionable findings is more valuable than a report.
 
 ## 8. CI/CD workflow security
 
@@ -180,12 +129,7 @@ common blind spot.
 | **Revisiting Security Practices for GitHub Actions Workflows** — Huang & Lin, ICPC 2025, DOI 10.1109/icpc66645.2025.00016 | 18,938 workflows from 5,246 repos, 2022 vs 2024: "No Permissions Specified" fell as more workflows declare `permissions:`, but "Confidential Data Disclosure… remain[s] prevalent." |
 | **Dependency-Based Attacks on Node.js** — Pfretzschner & Othmane, IEEE SecDev 2016, DOI 10.1109/secdev.2016.023 | *Title-verified only.* Do not quote findings. |
 
-**Design consequences.** Enforce: SHA-pinned actions, explicit least-privilege
-`permissions:` at workflow level, no `pull_request_target` with untrusted
-checkout, no cache writes on release/tag triggers, `persist-credentials: false`
-on checkout. Our own scan found 71 unpinned-action errors, 3 cache-poisoning
-and 2 excessive-permission errors across 8 unprotected repos, and zero in the
-one repo that requires `zizmor` as a status check.
+**Design consequences.** Enforce: SHA-pinned actions, explicit least-privilege `permissions:` at workflow level, no `pull_request_target` with untrusted checkout, no cache writes on release/tag triggers, `persist-credentials: false` on checkout. Our own scan found 71 unpinned-action errors, 3 cache-poisoning and 2 excessive-permission errors across 8 unprotected repos, and zero in the one repo that requires `zizmor` as a status check.
 
 ## 9. Tool maturity and gaps
 
@@ -202,32 +146,17 @@ one repo that requires `zizmor` as a status check.
 
 **Gaps worth closing:**
 
-1. **Package-hallucination gate.** Strong evidence (5.2%–21.7%), trivially
-   decidable (does the name exist in the registry?), no mature off-the-shelf
-   per-language PR check. This is the clearest "build this and publish it"
-   opportunity in the whole report.
-2. **Cross-language banned/deprecated-API gate.** Mature for Java (compiler +
-   IDE); elsewhere it is bespoke Semgrep rules.
-3. **Transitive `unsafe` review for Rust.** No mature tool enforces "no new
-   transitive unsafety without review".
+1. **Package-hallucination gate.** Strong evidence (5.2%–21.7%), trivially decidable (does the name exist in the registry?), no mature off-the-shelf per-language PR check. This is the clearest "build this and publish it" opportunity in the whole report.
+2. **Cross-language banned/deprecated-API gate.** Mature for Java (compiler + IDE); elsewhere it is bespoke Semgrep rules.
+3. **Transitive `unsafe` review for Rust.** No mature tool enforces "no new transitive unsafety without review".
 4. **Shell/Dockerfile security analysis** beyond pattern rules.
-5. **Suppression auditing as a first-class check** — Hu et al. quantify the
-   problem; no tool makes suppressions reviewable at PR time.
+5. **Suppression auditing as a first-class check** — Hu et al. quantify the problem; no tool makes suppressions reviewable at PR time.
 
 ## Unverified leads (do not cite without checking)
 
-- Research prototypes for hallucinated-package detection/mitigation appeared in
-  arXiv searches (PackMonitor, BOUND, HFuzzer, "LLM Ghostbusters", "Importing
-  Phantoms") — venues and peer review not confirmed.
-- SLSA empirical work exists only as SSRN preprints (DOIs 10.2139/ssrn.4979511,
-  10.2139/ssrn.5119626) — **not peer-reviewed**; do not cite as established.
-- "Depresolve" / "learning to recommend deprecated APIs" — no verifiable record
-  found; do not cite the title or numbers.
-- No verified paper was found under a "types vs tests" framing; the closest
-  verified anchors are Gao/Bird/Barr and the Hanenberg/Kleinschmager
-  experiments. Avoid asserting "types substitute for tests".
-- GitGuardian's "State of Secrets Sprawl" figures appear only as an industry
-  statistic quoted inside Basak et al.; cite as INDUSTRY via Basak.
-- The Sadowski CACM 2018 abstract is a single sentence; specific
-  acceptance/false-positive figures from the Tricorder programme are **not**
-  verified here — use the ICSE 2015 paper for platform claims.
+- Research prototypes for hallucinated-package detection/mitigation appeared in arXiv searches (PackMonitor, BOUND, HFuzzer, "LLM Ghostbusters", "Importing Phantoms") — venues and peer review not confirmed.
+- SLSA empirical work exists only as SSRN preprints (DOIs 10.2139/ssrn.4979511, 10.2139/ssrn.5119626) — **not peer-reviewed**; do not cite as established.
+- "Depresolve" / "learning to recommend deprecated APIs" — no verifiable record found; do not cite the title or numbers.
+- No verified paper was found under a "types vs tests" framing; the closest verified anchors are Gao/Bird/Barr and the Hanenberg/Kleinschmager experiments. Avoid asserting "types substitute for tests".
+- GitGuardian's "State of Secrets Sprawl" figures appear only as an industry statistic quoted inside Basak et al.; cite as INDUSTRY via Basak.
+- The Sadowski CACM 2018 abstract is a single sentence; specific acceptance/false-positive figures from the Tricorder programme are **not** verified here — use the ICSE 2015 paper for platform claims.

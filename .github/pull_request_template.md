@@ -2,8 +2,7 @@
 
 ## What changed and why
 
-<!-- One paragraph. If this is an agent-authored change, say so and name the
-     task it was given. -->
+<!-- One paragraph. If this is an agent-authored change, say so and name the task it was given. -->
 
 ## How this was verified
 
@@ -11,8 +10,7 @@
 
 ## What was explicitly not done
 
-<!-- The parts of the task you deferred, and why. This is the section reviewers
-     most often need and agents most often omit. -->
+<!-- The parts of the task you deferred, and why. This is the section reviewers most often need and agents most often omit. -->
 
 ## Gates
 
@@ -23,5 +21,4 @@
 
 ## Notes for the reviewer
 
-<!-- Anything that needs judgement rather than reading: risk, blast radius,
-     assumptions you are not sure about. -->
+<!-- Anything that needs judgement rather than reading: risk, blast radius, assumptions you are not sure about. -->

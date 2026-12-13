@@ -1,20 +1,10 @@
 # Code structure, complexity, duplication, and maintainability
 
-Verified 2026-12-13 (Crossref/OpenAlex/publisher fetches). Findings are
-paraphrased from retrieved abstracts only. Unverified leads are quarantined at
-the end.
+Verified 2026-12-13 (Crossref/OpenAlex/publisher fetches). Findings are paraphrased from retrieved abstracts only. Unverified leads are quarantined at the end.
 
-**Bottom line for gate design — and it is uncomfortable.** The "obvious"
-structural rules are the least supported by evidence. Cyclomatic complexity is
-largely a proxy for lines of code; code smells do not predict maintenance effort
-once size is controlled; clones are not reliably defect-prone; refactoring rarely
-removes smells; coding-standard compliance has little demonstrated fault
-prevention. What *is* supported: **inconsistent edits to clones cause faults**,
-**AI-authored PRs carry measurably more redundancy that reviewers do not flag**,
-**formatting is free**, and **`unsafe`/error-handling auditing is worth doing**.
+**Bottom line for gate design — and it is uncomfortable.** The "obvious" structural rules are the least supported by evidence. Cyclomatic complexity is largely a proxy for lines of code; code smells do not predict maintenance effort once size is controlled; clones are not reliably defect-prone; refactoring rarely removes smells; coding-standard compliance has little demonstrated fault prevention. What *is* supported: **inconsistent edits to clones cause faults**, **AI-authored PRs carry measurably more redundancy that reviewers do not flag**, **formatting is free**, and **`unsafe`/error-handling auditing is worth doing**.
 
-This means structural gates should be **advisory with a ratchet** (do not make
-it worse) rather than blocking thresholds.
+This means structural gates should be **advisory with a ratchet** (do not make it worse) rather than blocking thresholds.
 
 ---
 
@@ -28,14 +18,7 @@ it worse) rather than blocking thresholds.
 | **An Empirical Validation of Cognitive Complexity as a Measure of Source Code Understandability** — Muñoz Barón et al., ESEM 2020, DOI 10.1145/3382494.3410636 | Meta-analysis of ~24,000 understandability evaluations of 427 snippets: Cognitive Complexity "positively correlates with comprehension time and subjective ratings", with "mixed results" for correctness of comprehension. |
 | **A validation of object-oriented design metrics as quality indicators** — Basili, Briand & Melo, IEEE TSE 1996, DOI 10.1109/32.544352 | Eight systems with identical requirements: "several of Chidamber and Kemerer's OO metrics appear to be useful to predict class fault-proneness", and are "better predictors than 'traditional' code metrics" collected later. |
 
-**Design consequence.** A per-function complexity ceiling is defensible as a
-*readability and reviewability* proxy — and as an explicit size ceiling, which is
-what it empirically is. It is not a validated defect predictor, and the
-literature says so directly. Enforce it as a ratchet (no new function above the
-ceiling; no worsening of an existing one) with a written justification escape
-hatch. Note the asymmetry in tooling: complexity is the most widely tooled
-structural rule across every language, which means it will be enforced where the
-evidence is weakest.
+**Design consequence.** A per-function complexity ceiling is defensible as a *readability and reviewability* proxy — and as an explicit size ceiling, which is what it empirically is. It is not a validated defect predictor, and the literature says so directly. Enforce it as a ratchet (no new function above the ceiling; no worsening of an existing one) with a written justification escape hatch. Note the asymmetry in tooling: complexity is the most widely tooled structural rule across every language, which means it will be enforced where the evidence is weakest.
 
 ## 2. Code smells: real prevalence, null effect on effort
 
@@ -48,12 +31,7 @@ evidence is weakest.
 | **Does refactoring improve software structural quality? A longitudinal study of 25 projects** — Cedrim et al., SBES 2016, DOI 10.1145/2973839.2973848 | 2,635 refactorings: "**2,506 (95.1%) did not reduce or introduce code smells**"; only 2.24% removed smells and 2.66% introduced them; induced smells survived ~146 days. |
 | **An Empirical Study of Refactoring Challenges and Benefits at Microsoft** — Kim et al., IEEE TSE 2014, DOI 10.1109/TSE.2014.2318734 | The top 5% of preferentially refactored modules saw "higher reduction in the number of inter-module dependencies and several complexity measures but increase size". |
 
-**Design consequence.** Size is the confounder behind nearly every smell result.
-Two practical rules follow: (a) do not block a PR on smell *counts*; (b) do not
-demand "refactor to pass the smell gate" — 95% of refactorings do not change
-smell counts. The defensible version is a **ratchet**: a PR may not introduce a
-*new* instance of a small, high-signal set (God class, long method beyond a hard
-ceiling, cyclic dependency), and must not worsen an existing one.
+**Design consequence.** Size is the confounder behind nearly every smell result. Two practical rules follow: (a) do not block a PR on smell *counts*; (b) do not demand "refactor to pass the smell gate" — 95% of refactorings do not change smell counts. The defensible version is a **ratchet**: a PR may not introduce a *new* instance of a small, high-signal set (God class, long method beyond a hard ceiling, cyclic dependency), and must not worsen an existing one.
 
 ## 3. Duplication: count is not the problem, inconsistency and AI redundancy are
 
@@ -67,18 +45,10 @@ ceiling, cyclic dependency), and must not worsen an existing one.
 
 **Design consequences.**
 
-- **Do not gate on clone count.** The best evidence says clones are not
-  defect-prone (Rahman et al.) and that many are short-lived (Kim et al.).
-- **Do gate on *inconsistent* clone edits** (Juergens et al.): when a PR
-  modifies one copy of a known clone group and not the others, that is the
-  fault-inducing pattern. This is mechanically detectable.
-- **Do gate on AI redundancy specifically.** Huang et al. is the most on-point
-  finding in this file: agents produce more redundancy *and* reviewers do not
-  flag it. Human review will not catch this; an automated duplicate/redundancy
-  check is the only control.
-- Fleet-level duplication still matters for a different reason: our own data
-  shows the same defect being found independently in two copies of a shared
-  installer.
+- **Do not gate on clone count.** The best evidence says clones are not defect-prone (Rahman et al.) and that many are short-lived (Kim et al.).
+- **Do gate on *inconsistent* clone edits** (Juergens et al.): when a PR modifies one copy of a known clone group and not the others, that is the fault-inducing pattern. This is mechanically detectable.
+- **Do gate on AI redundancy specifically.** Huang et al. is the most on-point finding in this file: agents produce more redundancy *and* reviewers do not flag it. Human review will not catch this; an automated duplicate/redundancy check is the only control.
+- Fleet-level duplication still matters for a different reason: our own data shows the same defect being found independently in two copies of a shared installer.
 
 ## 4. Naming, comments, logging, error handling
 
@@ -95,19 +65,11 @@ ceiling, cyclic dependency), and must not worsen an existing one.
 
 **Design consequences.**
 
-- **Naming lint is a weak proxy** — it correlates with static-analysis findings,
-  not confirmed defects, and abbreviations are often fine. Keep it advisory.
-- **Logging density is a risk *indicator*, not a defect** — do not cap logging;
-  Shang et al. explicitly warn that removing logs is the wrong response.
-- **Comment staleness is empirically common** (Wen et al.) and is 12% of the
-  review findings in our own dataset — but no mature tool exists.
-- **Coding standards need rule-level evidence.** Boogerd & Moonen is the
-  strongest argument against blanket style enforcement: some rules may increase
-  faults. Enforce formatters (zero-cost, no semantic risk) and a small set of
-  rules with known defect classes; treat the rest as style.
-- **`unsafe` auditing, not banning** (Astrauskas et al.), plus the transitive
-  caveat from Evans et al. (ICSE 2020, in
-  [notes/01](01-static-analysis-security.md)).
+- **Naming lint is a weak proxy** — it correlates with static-analysis findings, not confirmed defects, and abbreviations are often fine. Keep it advisory.
+- **Logging density is a risk *indicator*, not a defect** — do not cap logging; Shang et al. explicitly warn that removing logs is the wrong response.
+- **Comment staleness is empirically common** (Wen et al.) and is 12% of the review findings in our own dataset — but no mature tool exists.
+- **Coding standards need rule-level evidence.** Boogerd & Moonen is the strongest argument against blanket style enforcement: some rules may increase faults. Enforce formatters (zero-cost, no semantic risk) and a small set of rules with known defect classes; treat the rest as style.
+- **`unsafe` auditing, not banning** (Astrauskas et al.), plus the transitive caveat from Evans et al. (ICSE 2020, in [notes/01](01-static-analysis-security.md)).
 
 ## 5. Technical debt
 
@@ -115,9 +77,7 @@ ceiling, cyclic dependency), and must not worsen an existing one.
 |---|---|
 | **Technical debt cripples software developer productivity** — Besker et al., TechDebt@ICSE 2018, DOI 10.1145/3194164.3194178 | 43 developers surveyed plus 16 interviews: "developers waste, on average, **23% of their development time** due to TD", and are frequently forced to introduce new TD because of existing TD; the most common extra activity is additional testing. |
 
-**Design consequence.** The cost is real and large, but no study demonstrates
-that a *metric gate* changes the outcome. Track and communicate debt; do not
-pretend a threshold is a control.
+**Design consequence.** The cost is real and large, but no study demonstrates that a *metric gate* changes the outcome. Track and communicate debt; do not pretend a threshold is a control.
 
 ## 6. Design principles and architecture
 
@@ -126,11 +86,7 @@ pretend a threshold is a control.
 | **Are We SOLID Yet? An Empirical Study on Prompting LLMs to Detect Design Principle Violations** — Pehlivan et al., ASE 2025, DOI 10.1109/ASE63991.2025.00350 | 4 LLMs on 240 validated examples: GPT-4o Mini is best but "struggles with challenging principles like DIP"; "no single strategy is universally best"; accuracy "degrades sharply with increasing code complexity." |
 | **How Propense Are Large Language Models at Producing Code Smells? A Benchmarking Study** — Velasco et al., arXiv:2412.18989 (preprint) | Introduces CodeSmellEval with a "Propensity Smelly Score" and a method-level smell dataset. |
 
-**Design consequence.** There is **no reliable deterministic SOLID checker** in
-any language, and LLM-based detection degrades with complexity. Do not gate PRs
-on SOLID violations. Architecture-conformance checking *is* mature for
-Python/TS/Go (import-linter, dependency-cruiser, go-arch-lint) and absent for C
-and Shell — and cyclic-dependency growth is a real, measurable drift signal.
+**Design consequence.** There is **no reliable deterministic SOLID checker** in any language, and LLM-based detection degrades with complexity. Do not gate PRs on SOLID violations. Architecture-conformance checking *is* mature for Python/TS/Go (import-linter, dependency-cruiser, go-arch-lint) and absent for C and Shell — and cyclic-dependency growth is a real, measurable drift signal.
 
 ## 7. Tool maturity
 
@@ -146,43 +102,21 @@ and Shell — and cyclic-dependency growth is a real, measurable drift signal.
 
 ## 8. Gaps worth closing
 
-1. **Comment/documentation staleness detection** — empirically common (Wen
-   2019), 12% of our review findings, and **no mature tool in any language**.
-   Research prototypes exist (FreshDoc, DocChecker, CCISolver); nothing
-   CI-ready.
-2. **Inconsistent-clone-edit detection** — the one duplication signal with
-   direct fault evidence (Juergens 2009), and no tool surfaces it at PR time.
-3. **AI-redundancy detection** — the most on-point risk for agent PRs (Huang
-   2026) with no mature tool.
+1. **Comment/documentation staleness detection** — empirically common (Wen 2019), 12% of our review findings, and **no mature tool in any language**. Research prototypes exist (FreshDoc, DocChecker, CCISolver); nothing CI-ready.
+2. **Inconsistent-clone-edit detection** — the one duplication signal with direct fault evidence (Juergens 2009), and no tool surfaces it at PR time.
+3. **AI-redundancy detection** — the most on-point risk for agent PRs (Huang 2026) with no mature tool.
 4. **Architecture conformance for C and Shell** — absent.
 5. **Shell complexity/duplication tooling** — essentially nonexistent.
 6. **Deterministic SOLID checking** — no reliable tool anywhere.
 
 ## Unverified leads (do not cite without checking)
 
-- Roy, Cordy & Koschke, "Comparison and evaluation of code clone detection
-  techniques and tools" (SCP 2009, DOI 10.1016/j.scico.2009.02.007) — title
-  verified, abstract not retrievable.
-- Bellon et al., "Comparison and Evaluation of Clone Detection Tools" (TSE
-  2007, DOI 10.1109/TSE.2007.70725) — abstract truncated before the numeric
-  comparison.
-- Kapser & Godfrey, "Cloning considered harmful considered harmful" (EMSE 2008,
-  DOI 10.1007/s10664-008-9076-6) — abstract retrieved by the research agent:
-  "as many as 71% of the clones could be considered to have a positive impact on
-  the maintainability"; verify before citing.
-- de Silva & Balasubramaniam, "Controlling software architecture erosion"
-  (JSS 2012) — title verified only.
-- Gnoyke et al., "Evolution patterns of software-architecture smells" (JSS
-  2024, DOI 10.1016/j.jss.2024.112170) — 485 releases, 14 systems; cyclic
-  dependencies grow complex. Promote if an architecture-drift source is needed.
-- Hatton, "Reexamining the fault density component size connection" (IEEE
-  Software 1997) — medium-sized components most reliable; relevant to file-size
-  limits.
-- Li, Avgeriou & Liang, "A systematic mapping study on technical debt" (JSS
-  2015) — 94 studies, 10 TD types, 29 tools; notes the term is used ambiguously.
-- Kitchenham "What's up with software metrics?" (JSS 2010), Boucher & Badri
-  threshold comparison (IST 2018), Lavazza cognitive-complexity evaluation
-  (JSS 2023) — titles verified, abstracts not retrieved; check before citing any
-  threshold claim.
-- No peer-reviewed study of copy-paste defect outcomes in LLM-generated code
-  beyond Huang 2026 / Velasco 2024 — treat as an open gap.
+- Roy, Cordy & Koschke, "Comparison and evaluation of code clone detection techniques and tools" (SCP 2009, DOI 10.1016/j.scico.2009.02.007) — title verified, abstract not retrievable.
+- Bellon et al., "Comparison and Evaluation of Clone Detection Tools" (TSE 2007, DOI 10.1109/TSE.2007.70725) — abstract truncated before the numeric comparison.
+- Kapser & Godfrey, "Cloning considered harmful considered harmful" (EMSE 2008, DOI 10.1007/s10664-008-9076-6) — abstract retrieved by the research agent: "as many as 71% of the clones could be considered to have a positive impact on the maintainability"; verify before citing.
+- de Silva & Balasubramaniam, "Controlling software architecture erosion" (JSS 2012) — title verified only.
+- Gnoyke et al., "Evolution patterns of software-architecture smells" (JSS 2024, DOI 10.1016/j.jss.2024.112170) — 485 releases, 14 systems; cyclic dependencies grow complex. Promote if an architecture-drift source is needed.
+- Hatton, "Reexamining the fault density component size connection" (IEEE Software 1997) — medium-sized components most reliable; relevant to file-size limits.
+- Li, Avgeriou & Liang, "A systematic mapping study on technical debt" (JSS 2015) — 94 studies, 10 TD types, 29 tools; notes the term is used ambiguously.
+- Kitchenham "What's up with software metrics?" (JSS 2010), Boucher & Badri threshold comparison (IST 2018), Lavazza cognitive-complexity evaluation (JSS 2023) — titles verified, abstracts not retrieved; check before citing any threshold claim.
+- No peer-reviewed study of copy-paste defect outcomes in LLM-generated code beyond Huang 2026 / Velasco 2024 — treat as an open gap.

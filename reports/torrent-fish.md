@@ -7,8 +7,7 @@
 - CI: github-actions
 - Incidental (not graded): shell
 
-This is a **minimum bar, not a maximum**. A repo at the bar is safe to hand to an
-agent; it is not finished. Controls above the bar are listed as recommended.
+This is a **minimum bar, not a maximum**. A repo at the bar is safe to hand to an agent; it is not finished. Controls above the bar are listed as recommended.
 
 ## Summary
 
@@ -335,8 +334,7 @@ The cheap alignment controls: stated intent, recorded decisions, and a review lo
 
 ## Tool gaps (no tool exists - candidates for development)
 
-These capabilities are supported by the research but have no mature tool for the
-detected languages. They are reported, never graded.
+These capabilities are supported by the research but have no mature tool for the detected languages. They are reported, never graded.
 
 | Capability | Languages | Why it matters | Status |
 |---|---|---|---|
@@ -347,8 +345,7 @@ detected languages. They are reported, never graded.
 
 ## Deliberately not enforced
 
-These are common proposals that the evidence does not support as gates. Listing them
-here makes the omission a decision rather than an oversight.
+These are common proposals that the evidence does not support as gates. Listing them here makes the omission a decision rather than an oversight.
 
 - **Cyclomatic complexity thresholds** - CC is 'no more than a proxy for, and in many cases is outperformed by, lines of code' (Shepperd, 1988), and size/complexity defect models have 'serious theoretical and practical problems' (Fenton & Neil, 1999). A ratchet on new functions is defensible as a readability proxy; a blocking threshold is not evidence-backed.
 - **Code smell counts** - After adjusting for file size and change count, none of 12 investigated smells was significantly associated with increased maintenance effort, and size plus change count explained almost all of the variance (Sjøberg et al., TSE 2013). God/Brain classes had fewer defects once size was normalized (Olbrich et al., ICSM 2010).

@@ -2,19 +2,13 @@
 
 **The lowest bar your repositories should clear.**
 
-`lowbar` audits a repository against a research-backed *minimum* set of quality
-gates — the controls that stop an AI-assisted change from landing unverified —
-and produces a report that a coding agent can act on.
+`lowbar` audits a repository against a research-backed *minimum* set of quality gates — the controls that stop an AI-assisted change from landing unverified — and produces a report that a coding agent can act on.
 
-It is static (it reads configuration and files, executes nothing), has **no
-third-party dependencies**, and is deliberately small: the tool measures, the
-agent wires, and the tool re-measures to prove it.
+It is static (it reads configuration and files, executes nothing), has **no third-party dependencies**, and is deliberately small: the tool measures, the agent wires, and the tool re-measures to prove it.
 
-The name is the joke and the specification: this is a floor, not a ceiling. A
-repository at the bar is safe to hand to an agent. It is not finished.
+The name is the joke and the specification: this is a floor, not a ceiling. A repository at the bar is safe to hand to an agent. It is not finished.
 
-This is the *assess → propose → apply → verify* loop from
-[docs/vision.md](docs/vision.md), for repositories.
+This is the *assess → propose → apply → verify* loop from [docs/vision.md](docs/vision.md), for repositories.
 
 ---
 
@@ -71,18 +65,13 @@ The tool is half of a two-part system. The other half is an agent.
   lowbar verify .   (in CI, forever)  ──▶  drift fails the build
 ```
 
-The committed audit is what makes the gates durable: if a later change weakens a
-check — permissions widen, a lint path narrows, a test directory stops being
-owned — `lowbar verify` turns it into a failing check instead of a silent
-regression.
+The committed audit is what makes the gates durable: if a later change weakens a check — permissions widen, a lint path narrows, a test directory stops being owned — `lowbar verify` turns it into a failing check instead of a silent regression.
 
 ---
 
 ## What is enforced
 
-Six categories, 28 controls. **Required** controls are the minimum bar;
-**recommended** controls are above it; **advisory** controls are reported and
-never graded.
+Six categories, 28 controls. **Required** controls are the minimum bar; **recommended** controls are above it; **advisory** controls are reported and never graded.
 
 ### 1. Gates an agent cannot bypass
 
@@ -128,8 +117,7 @@ never graded.
 
 ### 5. Structure does not silently degrade (advisory, never graded)
 
-`duplication` and `dead-code` are reported if configured. Neither is a gate —
-see the next section for why.
+`duplication` and `dead-code` are reported if configured. Neither is a gate — see the next section for why.
 
 ### 6. Changes are reviewable and traceable
 
@@ -144,8 +132,7 @@ see the next section for why.
 
 ## What is deliberately *not* enforced
 
-These are common proposals the evidence does not support as gates. They are
-listed in every report so the omission is a decision rather than an oversight.
+These are common proposals the evidence does not support as gates. They are listed in every report so the omission is a decision rather than an oversight.
 
 | Not enforced | Why |
 |---|---|
@@ -176,20 +163,15 @@ Full citations and the underlying research are in [`research/`](research/).
 | **F** | Below that |
 | **N/A** | No required control applies |
 
-"At the bar" is a separate boolean: every required control passes, with none
-unknown. Controls that cannot be verified offline (branch protection, platform
-secret scanning) are reported as **unknown** and make the grade provisional —
-re-run with `--online` to resolve them.
+"At the bar" is a separate boolean: every required control passes, with none unknown. Controls that cannot be verified offline (branch protection, platform secret scanning) are reported as **unknown** and make the grade provisional — re-run with `--online` to resolve them.
 
-Per-category counts are in the report, so you can see which layer is weak rather
-than only the aggregate.
+Per-category counts are in the report, so you can see which layer is weak rather than only the aggregate.
 
 ---
 
 ## Adjusting the bar
 
-The standard is a baseline file, not a hard-coded opinion. Put
-`.lowbar/baseline.toml` in the repository (or pass `--baseline`):
+The standard is a baseline file, not a hard-coded opinion. Put `.lowbar/baseline.toml` in the repository (or pass `--baseline`):
 
 ```toml
 [meta]
@@ -205,18 +187,13 @@ tier = "recommended"
 reason = "linting runs locally via pre-commit for now"
 ```
 
-Tiers are `required`, `recommended`, `advisory`, `off`. A waiver without an
-expiry is a permanent hole; prefer an expiry so it comes back for review.
-Expired overrides fall back to the default tier and are flagged in the report.
+Tiers are `required`, `recommended`, `advisory`, `off`. A waiver without an expiry is a permanent hole; prefer an expiry so it comes back for review. Expired overrides fall back to the default tier and are flagged in the report.
 
 ---
 
 ## Templates
 
-Drop-in CI for the four supported languages plus a shared security workflow.
-Every template is SHA-pinned, declares least-privilege permissions, runs on pull
-requests, cancels superseded runs, and lints the repository root (so
-`lint-scope-complete` passes).
+Drop-in CI for the four supported languages plus a shared security workflow. Every template is SHA-pinned, declares least-privilege permissions, runs on pull requests, cancels superseded runs, and lints the repository root (so `lint-scope-complete` passes).
 
 ```
 lowbar/templates/
@@ -237,17 +214,11 @@ Copy with `python -m lowbar template <name> --out <path>`.
 
 ## Tool registry
 
-`lowbar tools` prints the registry: the documented box an agent wires from. Each
-entry records what the tool does, why it is worth wiring (with the research
-reason), how to install it, how to invoke it, and which config files indicate it
-is present. Languages covered: **Python, Rust, TypeScript/JavaScript, Shell**;
-CI: **GitHub Actions, GitLab CI**.
+`lowbar tools` prints the registry: the documented box an agent wires from. Each entry records what the tool does, why it is worth wiring (with the research reason), how to install it, how to invoke it, and which config files indicate it is present. Languages covered: **Python, Rust, TypeScript/JavaScript, Shell**; CI: **GitHub Actions, GitLab CI**.
 
 ### Capability gaps
 
-`lowbar gaps` lists capabilities the research supports but no mature tool
-provides. These are reported in every audit and never graded — they are
-candidates for development, not failures:
+`lowbar gaps` lists capabilities the research supports but no mature tool provides. These are reported in every audit and never graded — they are candidates for development, not failures:
 
 | Capability | Why it matters |
 |---|---|
@@ -270,8 +241,7 @@ Run against three repositories on 2026-12-13 (`--online`):
 | `modmento` | **D** | 7 / 7 | `lint-scope-complete` fails: CI lints `src/ tests/` and never lints `obtain_refresh_token.py`, the OAuth token script |
 | `keep-at` | **D** | 10 / 5 | `installer-integrity` fails: `scripts/install.sh:57` downloads a release binary and installs it with no checksum verification |
 
-All three fail `branch-protection` and `codeowners-gates` — which is the point:
-every other control is advisory until those two exist.
+All three fail `branch-protection` and `codeowners-gates` — which is the point: every other control is advisory until those two exist.
 
 Reports are in [`reports/`](reports/) (Markdown and JSON).
 
@@ -279,19 +249,11 @@ Reports are in [`reports/`](reports/) (Markdown and JSON).
 
 ## Limits
 
-- **Static only.** It reads files; it never runs your tests, your linter, or your
-  build. A control that says "ruff runs in CI" is checking the workflow, not the
-  result.
-- **Heuristics have edges.** `installer-integrity` detects that verification
-  *code exists*, not that it is correct — a script can contain `sha256sum -c`
-  that never runs. `lint-scope-complete` parses path arguments from the lint
-  invocation; unusual shell constructs can confuse it.
-- **Two CI platforms, four languages.** GitHub Actions and GitLab CI; Python,
-  Rust, TypeScript/JavaScript, Shell. Go, C and Dockerfile are not covered.
-- **Online checks need `gh`.** Branch protection and platform secret scanning
-  cannot be read from the repository, so they are `unknown` offline.
-- **It grades the gates, not the code.** A repo can score B and still be wrong;
-  the bar is about whether anything would notice.
+- **Static only.** It reads files; it never runs your tests, your linter, or your build. A control that says "ruff runs in CI" is checking the workflow, not the result.
+- **Heuristics have edges.** `installer-integrity` detects that verification *code exists*, not that it is correct — a script can contain `sha256sum -c` that never runs. `lint-scope-complete` parses path arguments from the lint invocation; unusual shell constructs can confuse it.
+- **Two CI platforms, four languages.** GitHub Actions and GitLab CI; Python, Rust, TypeScript/JavaScript, Shell. Go, C and Dockerfile are not covered.
+- **Online checks need `gh`.** Branch protection and platform secret scanning cannot be read from the repository, so they are `unknown` offline.
+- **It grades the gates, not the code.** A repo can score B and still be wrong; the bar is about whether anything would notice.
 
 ---
 

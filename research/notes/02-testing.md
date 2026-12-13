@@ -1,16 +1,8 @@
 # Testing science: what makes tests actually good
 
-Verified 2026-12-13. Every source below was confirmed by a successful
-Crossref/OpenAlex/publisher fetch that returned the paper's title (most returned
-the abstract). Findings are paraphrased from retrieved text only. Unverified
-recollections are quarantined at the end.
+Verified 2026-12-13. Every source below was confirmed by a successful Crossref/OpenAlex/publisher fetch that returned the paper's title (most returned the abstract). Findings are paraphrased from retrieved text only. Unverified recollections are quarantined at the end.
 
-**Bottom line for gate design:** coverage is *not* a quality target; assertion
-density and mutation-based fault detection are the load-bearing signals;
-"the suite passes" is not a correctness oracle (automated program repair
-research measured this directly); and the tooling to enforce any of this is
-missing for Shell, Dockerfile, and — for test smells and weak-test detection —
-almost everything except Java.
+**Bottom line for gate design:** coverage is *not* a quality target; assertion density and mutation-based fault detection are the load-bearing signals; "the suite passes" is not a correctness oracle (automated program repair research measured this directly); and the tooling to enforce any of this is missing for Shell, Dockerfile, and — for test smells and weak-test detection — almost everything except Java.
 
 ---
 
@@ -23,12 +15,7 @@ almost everything except Java.
 | **The impact of fault type on the relationship between code coverage and fault detection** — Schwartz et al., AST 2016, DOI 10.1145/2896921.2896926 | Across 26 fault types, detection ranged 0%–87.5% per type; some fault classes are consistently under-detected. A single coverage number is not uniformly meaningful. |
 | **Achieving software quality with testing coverage measures** — Horgan et al., IEEE Computer 1994, DOI 10.1109/2.312032 | The ATAC dataflow-coverage origin story: coverage as a *diagnostic* that reveals structure. Weak evidence; this is where "coverage = quality" came from. |
 
-**Design consequence.** Do not gate on a coverage threshold. Use coverage as a
-*floor check for untested new code* (a diff that adds executable code with zero
-coverage is suspicious regardless of the absolute number) and never as a
-quality claim. Our own measurement agrees: `workers-email-archiver` has 100%
-coverage on all four metrics and still has an unverified invariant
-(see [evidence.md](../evidence.md#d-test-effectiveness-coverage-is-not-evidence)).
+**Design consequence.** Do not gate on a coverage threshold. Use coverage as a *floor check for untested new code* (a diff that adds executable code with zero coverage is suspicious regardless of the absolute number) and never as a quality claim. Our own measurement agrees: `workers-email-archiver` has 100% coverage on all four metrics and still has an unverified invariant (see [evidence.md](../evidence.md#d-test-effectiveness-coverage-is-not-evidence)).
 
 ## 2. What *does* predict effectiveness
 
@@ -37,9 +24,7 @@ coverage on all four metrics and still has an unverified invariant
 | **Assertions are strongly correlated with test suite effectiveness** — Zhang & Mesbah, ESEC/FSE 2015, DOI 10.1145/2786805.2786858 | 6,700 suites built from 24,000 assertions across five Java projects: "the number of assertions in a test suite strongly correlates with its effectiveness", and assertion coverage correlates too. |
 | **Are mutants a valid substitute for real faults in software testing?** — Just et al., FSE 2014, DOI 10.1145/2635868.2635929 | 357 real faults in 5 OSS apps (~321k LOC): "statistically significant correlation between mutant detection and real fault detection, independently of code coverage." |
 
-**Design consequence.** Two cheap, enforceable proxies beat coverage:
-**assertion density** (a test with no assertions, or assertions that cannot
-fail, is a smell with direct empirical support) and **mutation survival**.
+**Design consequence.** Two cheap, enforceable proxies beat coverage: **assertion density** (a test with no assertions, or assertions that cannot fail, is a smell with direct empirical support) and **mutation survival**.
 
 ## 3. Mutation testing — strong signal, with caveats on thresholds
 
@@ -52,15 +37,10 @@ fail, is a smell with direct empirical support) and **mutation survival**.
 | **Mutation Testing in Continuous Integration: An Exploratory Industrial Case Study** — Örgård et al., ICSTW 2023, DOI 10.1109/icstw58534.2023.00063 | Zenseact (automotive, C++): Dextool/Mull usable in a GitHub Actions workflow; recommends trend visualisation and commit-level application; cites cost and "immaturity of mutation tools for many languages" as blockers. |
 | **Mutation Testing in Evolving Systems: Studying the Relevance of Mutants to Code Evolution** — Ojdanic et al., ACM TOSEM 2023, DOI 10.1145/3530786 | >10M mutants, 288 commits, 68,213 CPU-days: **81% of commit-relevant mutants are located outside the changed code**; selecting commit-relevant mutants could cut mutant count by up to 93%. |
 
-**Design consequence.** Mutation testing is the best available fault-based
-adequacy signal, and Google's deployment shows it is feasible *inside code
-review* — but:
+**Design consequence.** Mutation testing is the best available fault-based adequacy signal, and Google's deployment shows it is feasible *inside code review* — but:
 
 1. Use it as **guidance/ranking**, not a hard threshold (Papadakis 2018).
-2. Diff-scoped mutation is what makes it affordable (Petrovic 2021), yet
-   diff-only mutation misses ~81% of commit-relevant mutants (Ojdanic 2023).
-   Practical compromise: mutate changed lines *plus* their immediate
-   dependents, and never report "mutation score" as a project-level number.
+2. Diff-scoped mutation is what makes it affordable (Petrovic 2021), yet diff-only mutation misses ~81% of commit-relevant mutants (Ojdanic 2023). Practical compromise: mutate changed lines *plus* their immediate dependents, and never report "mutation score" as a project-level number.
 3. Tool maturity is the binding constraint (see §9).
 
 ## 4. Test smells: real, under-detected by humans, over-detected by tools
@@ -74,11 +54,7 @@ review* — but:
 | **Revisiting Test Smells in Automatically Generated Tests** — Panichella et al., ICSME 2020, DOI 10.1109/icsme46990.2020.00056 | On 2,340 EvoSuite-generated tests, detectors "poorly characterized the issues"; one tool "misclassified over 70% of test smells, both missing real instances and marking many smell-free tests as smelly." |
 | **Is Assertion Roulette still a test smell?** — Bai et al., VL/HCC 2022, DOI 10.1109/vl/hcc53370.2022.9833107 | Controlled study with 42 students: impact "minimal"; "it would seem the Assertion Roulette smell is no longer a smell at all." |
 
-**Design consequence.** Enforce a *small* set of high-signal smells (assertion-
-free tests, tests that cannot fail, tests that re-implement the function under
-test) and treat the catalogue as advisory. Detector accuracy on *generated*
-tests — which is what an AI-assisted PR contains — is poor, so any smell gate
-needs its own validation before it is allowed to block.
+**Design consequence.** Enforce a *small* set of high-signal smells (assertion- free tests, tests that cannot fail, tests that re-implement the function under test) and treat the catalogue as advisory. Detector accuracy on *generated* tests — which is what an AI-assisted PR contains — is poor, so any smell gate needs its own validation before it is allowed to block.
 
 ## 5. Flaky tests are a CI-trust problem, not just noise
 
@@ -91,10 +67,7 @@ needs its own validation before it is allowed to block.
 | **Cost of Flaky Tests in Continuous Integration** — Leinen et al., ICST 2024, DOI 10.1109/icst60714.2024.00037 | ~1M SLoC over 5 years: flakes cost "at least 2.5% of productive developer time"; a rerun costs **$0.02** versus **$5.67** for a manual investigation. |
 | **What do developer-repaired flaky tests tell us about the effectiveness of automated flaky test detection?** — Parry et al., AST 2022, DOI 10.1145/3524481.3527227 | Automated rerunning detects only **40%** of developer-repaired flaky tests. |
 
-**Design consequence.** Auto-rerun on failure (cheap, big cost win), plus a
-**flake budget**: a test that fails intermittently gets quarantined and an issue
-is filed; it may not silently re-enter the required set. Reruns alone will miss
-60% of flakes, so pair them with a nightly repeated-run job.
+**Design consequence.** Auto-rerun on failure (cheap, big cost win), plus a **flake budget**: a test that fails intermittently gets quarantined and an issue is filed; it may not silently re-enter the required set. Reruns alone will miss 60% of flakes, so pair them with a nightly repeated-run job.
 
 ## 6. The oracle problem bounds every test-generation strategy
 
@@ -108,10 +81,7 @@ is filed; it may not silently re-enter the required set. Reruns alone will miss
 | **The Art, Science, and Engineering of Fuzzing: A Survey** — Manes et al., IEEE TSE 2019, DOI 10.1109/tse.2019.2946563 | Unified model + taxonomy; "vast amount of empirical evidence in discovering real-world software vulnerabilities." |
 | **Magma: A Ground-Truth Fuzzing Benchmark** — Hazimeh et al., ACM SIGMETRICS PER 2021, DOI 10.1145/3543516.3456276 | Crash count is "inaccurate due to imperfections in deduplication" — do not use raw crash counts as a quality metric. |
 
-**Design consequence.** For parsers, encoders, and protocol handlers, prefer
-differential/metamorphic/property oracles over example-based assertions — they
-are far harder for an agent to satisfy accidentally. Do not mandate PBT
-everywhere: writing good properties is itself hard (Goldstein 2024).
+**Design consequence.** For parsers, encoders, and protocol handlers, prefer differential/metamorphic/property oracles over example-based assertions — they are far harder for an agent to satisfy accidentally. Do not mandate PBT everywhere: writing good properties is itself hard (Goldstein 2024).
 
 ## 7. "The tests pass" is not a correctness oracle
 
@@ -122,12 +92,7 @@ This is the most important section for AI-assisted PRs.
 | **An analysis of patch plausibility and correctness for generate-and-validate patch generation systems** — Qi et al., ISSTA 2015, DOI 10.1145/2771783.2771791 | For GenProg, RSRepair, AE: "the majority of the reported patches are not plausible", and "the overwhelming majority… are not correct and are equivalent to a single modification that simply deletes functionality", with security and functionality regressions. |
 | **Is the cure worse than the disease? Overfitting in automated program repair** — Smith et al., ESEC/FSE 2015, DOI 10.1145/2786805.2786825 | On tests independent of the repair tests, tools "are unlikely to improve the proportion of independent tests passed"; patch quality is "proportional to the coverage of the test suite used during repair"; "for programs that pass most tests, the tools are as likely to break tests as to fix them." |
 
-An agent that "fixes" a failing test is running a generate-and-validate repair
-loop against exactly the suite that Smith et al. and Qi et al. studied. The
-measured failure mode — plausible patches that delete functionality — is
-indistinguishable from "the agent made the test pass". Gates must therefore
-include *independent* evidence (mutation survival, differential comparison,
-contract/property checks), not just a green suite.
+An agent that "fixes" a failing test is running a generate-and-validate repair loop against exactly the suite that Smith et al. and Qi et al. studied. The measured failure mode — plausible patches that delete functionality — is indistinguishable from "the agent made the test pass". Gates must therefore include *independent* evidence (mutation survival, differential comparison, contract/property checks), not just a green suite.
 
 ## 8. Keeping required checks fast
 
@@ -138,10 +103,7 @@ contract/property checks), not just a green suite.
 | **An extensive study of static regression test selection in modern software evolution** — Legunsen et al., FSE 2016, DOI 10.1145/2950290.2950361 | 985 revisions of 22 projects: class-level static RTS is comparable to Ekstazi "but at the risk of being unsafe sometimes"; method-level static RTS "performs rather poorly." |
 | **Predictive Test Selection** — Machalica et al., ICSE-SEIP 2019, DOI 10.1109/icse-seip.2019.00018 | Facebook: ML-based selection "reduces the total infrastructure cost of testing code changes by a factor of two, while guaranteeing that over 95% of individual test failures and over 99.9% of faulty changes are still reported." |
 
-**Design consequence.** Prefer *safe* selection (conservative, class/file-level)
-over aggressive minimization; reserve ML-based selection for the non-blocking
-tier. A required check that takes 20 minutes will be routed around by humans
-and agents alike.
+**Design consequence.** Prefer *safe* selection (conservative, class/file-level) over aggressive minimization; reserve ML-based selection for the non-blocking tier. A required check that takes 20 minutes will be routed around by humans and agents alike.
 
 ## 9. Test-first / TDD: do not over-claim
 
@@ -151,10 +113,7 @@ and agents alike.
 | **Realizing quality improvement through test driven development** — Nagappan et al., EMSE 2008, DOI 10.1007/s10664-008-9062-z | Microsoft (3 teams) + IBM: pre-release defect density "decreased between 40% and 90%", with "15–35% increase in initial development time." |
 | **A Replicated Experiment on the Effectiveness of Test-First Development** — Fucci et al., ESEM 2013, DOI 10.1109/esem.2013.15 | Replication found "no significant difference" between test-first and test-last; test-first "neither improves nor deteriorates" external quality or productivity. |
 
-**Design consequence.** Require *tests*, not *test-first*. For agent-authored
-work the useful ordering constraint is different: require that the PR's test
-changes are reviewed independently of its source changes (see
-[gaps.md](../gaps.md)).
+**Design consequence.** Require *tests*, not *test-first*. For agent-authored work the useful ordering constraint is different: require that the PR's test changes are reviewed independently of its source changes (see [gaps.md](../gaps.md)).
 
 ## 10. LLM-generated tests: good for coverage, unproven for fault detection
 
@@ -167,12 +126,7 @@ changes are reviewed independently of its source changes (see
 | **Evaluating LLM-Generated Unit Tests with Mutation Testing: ChatGPT vs DeepSeek** — Cabral et al., SBQS 2025, DOI 10.5753/sbqs.2025.13792 | Mutation score (not coverage) distinguishes models; results are model-dependent and stability varies. |
 | **Software Testing With Large Language Models: Survey, Landscape, and Vision** — Wang et al., IEEE TSE 2024, DOI 10.1109/tse.2024.3368208 | 102 studies reviewed; test preparation and program repair dominate. |
 
-**Design consequence — the TestGen-LLM filter is the reusable pattern.** A
-generated test is admitted only if it (1) builds, (2) passes reliably, and
-(3) *increases a measurable signal* (coverage of previously-uncovered lines,
-or kills a mutant that previously survived). Applied to agent-authored tests,
-this is a concrete PR-time gate: **a PR that adds a test which does not change
-coverage or kill any mutant has not added evidence.**
+**Design consequence — the TestGen-LLM filter is the reusable pattern.** A generated test is admitted only if it (1) builds, (2) passes reliably, and (3) *increases a measurable signal* (coverage of previously-uncovered lines, or kills a mutant that previously survived). Applied to agent-authored tests, this is a concrete PR-time gate: **a PR that adds a test which does not change coverage or kill any mutant has not added evidence.**
 
 ## 11. Tool maturity (verified live, Dec 2026)
 
@@ -188,35 +142,17 @@ coverage or kill any mutant has not added evidence.**
 
 ## 12. Gaps worth closing
 
-1. **No mutation testing for Shell/Bash or Dockerfile** — and Shell + CI YAML
-   are 27% of the review findings in our own dataset. This is the single
-   largest mismatch between where defects are found and where adequacy tooling
-   exists.
-2. **No cross-language weak-test detector.** Zhang & Mesbah's result (assertion
-   count predicts effectiveness) is 11 years old and there is still no mature,
-   language-agnostic tool that flags assertion-free, tautological, or
-   cannot-fail tests. `pytest-smell` is the only Python option and is immature;
-   nothing exists for JS/TS, Go, Rust, C, or Shell.
-3. **Test-smell detection is mature only for Java** (tsDetect), and even there
-   it misclassifies >70% on generated tests.
-4. **No open, academic-grade gate for LLM-authored test quality.** The
-   build/pass/coverage-gain filter is a published pattern (Alshahwan 2024) but
-   the assertion-strength and mutation-score variants exist only as vendor
-   features or bespoke scripts.
-5. **Flake detection beyond reruns is thin** outside Java/Python, and reruns
-   catch only 40% of real flakes.
+1. **No mutation testing for Shell/Bash or Dockerfile** — and Shell + CI YAML are 27% of the review findings in our own dataset. This is the single largest mismatch between where defects are found and where adequacy tooling exists.
+2. **No cross-language weak-test detector.** Zhang & Mesbah's result (assertion count predicts effectiveness) is 11 years old and there is still no mature, language-agnostic tool that flags assertion-free, tautological, or cannot-fail tests. `pytest-smell` is the only Python option and is immature; nothing exists for JS/TS, Go, Rust, C, or Shell.
+3. **Test-smell detection is mature only for Java** (tsDetect), and even there it misclassifies >70% on generated tests.
+4. **No open, academic-grade gate for LLM-authored test quality.** The build/pass/coverage-gain filter is a published pattern (Alshahwan 2024) but the assertion-strength and mutation-score variants exist only as vendor features or bespoke scripts.
+5. **Flake detection beyond reruns is thin** outside Java/Python, and reruns catch only 40% of real flakes.
 
 ## Unverified leads (do not cite without checking)
 
-- van Deursen, Moonen, van den Bergh, Kok, *Refactoring Test Code* — the
-  original test-smell catalogue; widely cited, DOI not confirmed.
-- **TestEater** (Delplanque et al., believed ICSE 2020) — the main *test-waste*
-  detection tool lead; DOI not retrievable.
-- A separate Lam et al. flaky-test survey may exist alongside Parry et al.
-  (2021); verify authorship before citing.
-- Papadakis et al. 2019, *Mutation Testing Advances* (DOI
-  10.1016/bs.adcom.2018.03.015) — title verified, abstract not retrieved.
-- Bartocci et al., *Introduction to Runtime Verification* (LNCS 2018, DOI
-  10.1007/978-3-319-75632-5_1) — title verified, abstract not retrieved.
-- No paper was found validating a *numeric coverage threshold* against defect
-  outcomes; the verified literature argues against thresholds.
+- van Deursen, Moonen, van den Bergh, Kok, *Refactoring Test Code* — the original test-smell catalogue; widely cited, DOI not confirmed.
+- **TestEater** (Delplanque et al., believed ICSE 2020) — the main *test-waste* detection tool lead; DOI not retrievable.
+- A separate Lam et al. flaky-test survey may exist alongside Parry et al. (2021); verify authorship before citing.
+- Papadakis et al. 2019, *Mutation Testing Advances* (DOI 10.1016/bs.adcom.2018.03.015) — title verified, abstract not retrieved.
+- Bartocci et al., *Introduction to Runtime Verification* (LNCS 2018, DOI 10.1007/978-3-319-75632-5_1) — title verified, abstract not retrieved.
+- No paper was found validating a *numeric coverage threshold* against defect outcomes; the verified literature argues against thresholds.

@@ -103,8 +103,7 @@ def render_markdown(audit: Audit) -> str:
     if audit.baseline.get("error"):
         add(f"- **Baseline error:** {audit.baseline['error']}")
     add("")
-    add("This is a **minimum bar, not a maximum**. A repo at the bar is safe to hand to an")
-    add("agent; it is not finished. Controls above the bar are listed as recommended.")
+    add("This is a **minimum bar, not a maximum**. A repo at the bar is safe to hand to an agent; it is not finished. Controls above the bar are listed as recommended.")
     add("")
 
     req, rec = g.required, g.recommended
@@ -237,8 +236,7 @@ def render_markdown(audit: Audit) -> str:
     if audit.gaps:
         add("## Tool gaps (no tool exists - candidates for development)")
         add("")
-        add("These capabilities are supported by the research but have no mature tool for the")
-        add("detected languages. They are reported, never graded.")
+        add("These capabilities are supported by the research but have no mature tool for the detected languages. They are reported, never graded.")
         add("")
         rows = [["Capability", "Languages", "Why it matters", "Status"]]
         for gap in audit.gaps:
@@ -256,8 +254,7 @@ def render_markdown(audit: Audit) -> str:
     # not enforced
     add("## Deliberately not enforced")
     add("")
-    add("These are common proposals that the evidence does not support as gates. Listing them")
-    add("here makes the omission a decision rather than an oversight.")
+    add("These are common proposals that the evidence does not support as gates. Listing them here makes the omission a decision rather than an oversight.")
     add("")
     for item in audit.not_enforced:
         add(f"- **{item['title']}** - {item['reason']}")

@@ -1,7 +1,6 @@
 # Raw evidence artefacts
 
-Supporting data for [../evidence.md](../evidence.md) and
-[../pr-analysis.md](../pr-analysis.md). All collected 2026-12-13.
+Supporting data for [../evidence.md](../evidence.md) and [../pr-analysis.md](../pr-analysis.md). All collected 2026-12-13.
 
 | File | What it is |
 |---|---|
@@ -11,17 +10,7 @@ Supporting data for [../evidence.md](../evidence.md) and
 
 ## Caveats
 
-- `category` in `review-findings.json` is a **keyword heuristic** (first match
-  wins, ordered) over the finding body. It is indicative, not a validated
-  taxonomy. The two most common categories (CI/build/release and security) are
-  robust to reordering; the tail categories are not.
-- `file_unchanged_at_merge` is a **lower bound** on unaddressed findings: if the
-  file changed after the review, the finding may or may not have been addressed.
-  49 of 104 findings were on unchanged files.
-- The mutation experiment used hand-written mutants targeting the documented
-  invariants, not a full mutation run. A full run (e.g. Stryker) would find more
-  survivors; the two found are sufficient to demonstrate the point.
-- Tool versions: zizmor 1.33.1 (offline mode), actionlint (latest via `go
-  install`), osv-scanner v2, deptry 0.25.1, ruff 0.17.7, jscpd (npm global),
-  lizard 1.26.1, shellcheck via `shellcheck-py`, vitest 4.1.12, cargo/clippy
-  from the installed toolchain.
+- `category` in `review-findings.json` is a **keyword heuristic** (first match wins, ordered) over the finding body. It is indicative, not a validated taxonomy. The two most common categories (CI/build/release and security) are robust to reordering; the tail categories are not.
+- `file_unchanged_at_merge` is a **lower bound** on unaddressed findings: if the file changed after the review, the finding may or may not have been addressed. 49 of 104 findings were on unchanged files.
+- The mutation experiment used hand-written mutants targeting the documented invariants, not a full mutation run. A full run (e.g. Stryker) would find more survivors; the two found are sufficient to demonstrate the point.
+- Tool versions: zizmor 1.33.1 (offline mode), actionlint (latest via `go install`), osv-scanner v2, deptry 0.25.1, ruff 0.17.7, jscpd (npm global), lizard 1.26.1, shellcheck via `shellcheck-py`, vitest 4.1.12, cargo/clippy from the installed toolchain.

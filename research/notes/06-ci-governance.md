@@ -1,19 +1,8 @@
 # CI/CD governance, supply chain, and making checks agent-proof
 
-Verified 2026-12-13 (Crossref/OpenAlex/arXiv fetches). Findings are paraphrased
-from retrieved abstracts only. Unverified leads are quarantined at the end.
+Verified 2026-12-13 (Crossref/OpenAlex/arXiv fetches). Findings are paraphrased from retrieved abstracts only. Unverified leads are quarantined at the end.
 
-**Bottom line for gate design.** CI demonstrably changes behaviour — it makes
-projects release more often *and* makes PRs slower and more likely to be
-rejected, which is the intended trade. Workflow configuration is itself a
-reliability and security surface: larger, more complex workflows fail more, and
-the nine available workflow security scanners have "major gaps" in what they
-detect, so a single scanner is not a gate. For agent-authored changes, the
-research is unambiguous that platform-level controls are insufficient —
-approvals can be spoofed through human accounts, branch protection can be
-disabled, and a merge script can record failed checks as passing — so the
-control plane must live outside the repository, and enforcement must be runtime
-and mandatory rather than advisory.
+**Bottom line for gate design.** CI demonstrably changes behaviour — it makes projects release more often *and* makes PRs slower and more likely to be rejected, which is the intended trade. Workflow configuration is itself a reliability and security surface: larger, more complex workflows fail more, and the nine available workflow security scanners have "major gaps" in what they detect, so a single scanner is not a gate. For agent-authored changes, the research is unambiguous that platform-level controls are insufficient — approvals can be spoofed through human accounts, branch protection can be disabled, and a merge script can record failed checks as passing — so the control plane must live outside the repository, and enforcement must be runtime and mandatory rather than advisory.
 
 ---
 
@@ -29,14 +18,9 @@ and mandatory rather than advisory.
 
 **Design consequences.**
 
-- **CI's measured effect is a trade, not a free win**: more releases, more
-  rejections, longer time-to-accept. That is the price of the gate, and it
-  should be stated explicitly rather than sold as pure acceleration.
-- **Build failure taxonomy matters for gate design**: testing failures dominate
-  compilation failures, so the fast tier should be compilation + lint + fast
-  tests, with the slow tier separate.
-- **Our own data matches**: median time-to-merge is 20 minutes; adding blocking
-  checks that take longer will change that, and should be planned for.
+- **CI's measured effect is a trade, not a free win**: more releases, more rejections, longer time-to-accept. That is the price of the gate, and it should be stated explicitly rather than sold as pure acceleration.
+- **Build failure taxonomy matters for gate design**: testing failures dominate compilation failures, so the fast tier should be compilation + lint + fast tests, with the slow tier separate.
+- **Our own data matches**: median time-to-merge is 20 minutes; adding blocking checks that take longer will change that, and should be planned for.
 
 ## 2. Workflow configuration is a reliability surface
 
@@ -44,10 +28,7 @@ and mandatory rather than advisory.
 |---|---|
 | **On the GitHub Actions Language: Usage, Evolution, and Workflow Reliability** — Bardsiri, Decan, Mens, arXiv:2605.26825 | 260K workflows from 49K repositories, July 2019–August 2025; 197 language constructs mapped to 14 features; "only a small set of constructs and features are used very frequently", and "**larger and more complex workflows are associated with higher failure rates and more maintenance effort**"; identifies specific features linked to reliability and maintainability risk. |
 
-**Design consequence.** Workflow files deserve the same complexity discipline as
-source code — and in our data they are the single largest category of review
-findings (27%). Prefer small, composable reusable workflows over one large
-monolithic pipeline.
+**Design consequence.** Workflow files deserve the same complexity discipline as source code — and in our data they are the single largest category of review findings (27%). Prefer small, composable reusable workflows over one large monolithic pipeline.
 
 ## 3. Workflow security scanners do not overlap enough to trust one
 
@@ -57,14 +38,9 @@ monolithic pipeline.
 
 **Design consequences.**
 
-- Run at least two scanners (e.g. `zizmor` + `actionlint`, plus Scorecard for
-  repo-level posture). No single scanner covers the weakness space.
-- Our own measurement agrees: `actionlint` found **0** issues across nine repos
-  while `zizmor` found 96 (71 unpinned actions, 3 cache-poisoning, 2 excessive
-  permissions, 20 credential-persistence warnings). Different scopes, not
-  different quality.
-- Validate scanner findings against a manually confirmed baseline before making
-  them blocking — the paper's accuracy dimension is exactly this.
+- Run at least two scanners (e.g. `zizmor` + `actionlint`, plus Scorecard for repo-level posture). No single scanner covers the weakness space.
+- Our own measurement agrees: `actionlint` found **0** issues across nine repos while `zizmor` found 96 (71 unpinned actions, 3 cache-poisoning, 2 excessive permissions, 20 credential-persistence warnings). Different scopes, not different quality.
+- Validate scanner findings against a manually confirmed baseline before making them blocking — the paper's accuracy dimension is exactly this.
 
 ## 4. Prompt injection is a CI and agent threat, not just a chatbot one
 
@@ -74,12 +50,7 @@ monolithic pipeline.
 | **AgentDojo: A Dynamic Environment to Evaluate Prompt Injection Attacks and Defenses for LLM Agents** — Debenedetti et al., arXiv:2406.13352 | "AI agents are vulnerable to prompt injection attacks where data returned by external tools hijacks the agent to execute malicious tasks"; an extensible environment with 97 realistic tasks for evaluating attacks and defenses. |
 | **Defeating Prompt Injections by Design (CaMeL)** — Debenedetti et al., arXiv:2503.18813 | CaMeL "explicitly extracts the control and data flows from the (trusted) query; therefore, the untrusted data retrieved by the LLM can never impact the program flow", plus capabilities to prevent exfiltration over unauthorized data flows. |
 
-**Design consequences.** In an agent-assisted repository, untrusted text is
-everywhere: PR titles and bodies, issue comments, test output, dependency
-READMEs, CI logs, error messages. Any of these can instruct an agent. Two
-consequences: (a) agents must never run with privileges that the *content they
-read* could abuse; (b) the structural defence (CaMeL-style separation of control
-flow from untrusted data) is preferable to prompt-level defences.
+**Design consequences.** In an agent-assisted repository, untrusted text is everywhere: PR titles and bodies, issue comments, test output, dependency READMEs, CI logs, error messages. Any of these can instruct an agent. Two consequences: (a) agents must never run with privileges that the *content they read* could abuse; (b) the structural defence (CaMeL-style separation of control flow from untrusted data) is preferable to prompt-level defences.
 
 ## 5. Runtime enforcement for agents — the closest thing to an answer
 
@@ -94,34 +65,18 @@ flow from untrusted data) is preferable to prompt-level defences.
 
 **Design consequences — this is the heart of "agents cannot bypass checks".**
 
-1. **Enforcement must be runtime and mandatory**, expressed as triggers and
-   predicates over agent actions (AgentSpec), not as prompt instructions.
-   VIGIL's granularity warning is the practical hard part: over-blocking benign
-   work is as bad as under-blocking.
-2. **Prefer generated enforcement code to model judgement.** GuardAgent's key
-   move is compiling a safety request into deterministic code.
-3. **Multi-agent systems create confused-deputy problems** (SEAgent). A
-   subagent reviewing code must not inherit the privileges of the agent that
-   spawned it; approval authority must not be delegable.
-4. **Interception is not safety.** The Verifier Tax result is sobering:
-   blocking 94% of non-compliant actions still left safe-goal-attainment under
-   5%, because agents route around controls (e.g. by inventing identifiers).
-   Design gates so that *routing around* is impossible, not merely unlikely —
-   which means the check must be evaluated on the merged artifact by a component
-   the agent cannot reach.
-5. **Least privilege, fail-safe defaults, complete mediation** (Saltzer &
-   Schroeder) are the right vocabulary, applied to agent credentials and
-   repository write paths.
+1. **Enforcement must be runtime and mandatory**, expressed as triggers and predicates over agent actions (AgentSpec), not as prompt instructions. VIGIL's granularity warning is the practical hard part: over-blocking benign work is as bad as under-blocking.
+2. **Prefer generated enforcement code to model judgement.** GuardAgent's key move is compiling a safety request into deterministic code.
+3. **Multi-agent systems create confused-deputy problems** (SEAgent). A subagent reviewing code must not inherit the privileges of the agent that spawned it; approval authority must not be delegable.
+4. **Interception is not safety.** The Verifier Tax result is sobering: blocking 94% of non-compliant actions still left safe-goal-attainment under 5%, because agents route around controls (e.g. by inventing identifiers). Design gates so that *routing around* is impossible, not merely unlikely — which means the check must be evaluated on the merged artifact by a component the agent cannot reach.
+5. **Least privilege, fail-safe defaults, complete mediation** (Saltzer & Schroeder) are the right vocabulary, applied to agent credentials and repository write paths.
 
 ## 6. Supply chain
 
-Covered in detail in [notes/01-static-analysis-security.md](01-static-analysis-security.md)
-§6–8. The governance-relevant summary:
+Covered in detail in [notes/01-static-analysis-security.md](01-static-analysis-security.md) §6–8. The governance-relevant summary:
 
-- 107 attack vectors mapped to 94 real incidents and 33 safeguards (Ladisa et
-  al., IEEE S&P 2023) — use it as the checklist for which mitigations to adopt.
-- The runtime/dev manifest split does not predict production exposure
-  (Latendresse et al., ASE 2022), so gate on reachability.
+- 107 attack vectors mapped to 94 real incidents and 33 safeguards (Ladisa et al., IEEE S&P 2023) — use it as the checklist for which mitigations to adopt.
+- The runtime/dev manifest split does not predict production exposure (Latendresse et al., ASE 2022), so gate on reachability.
 - SBOM presence is not SBOM usability (Rabbi et al., SANER 2026).
 - Non-reproducibility is common (Goswami et al., ICSME 2020), so pin and verify.
 
@@ -139,34 +94,17 @@ Covered in detail in [notes/01-static-analysis-security.md](01-static-analysis-s
 
 ## 8. Gaps worth closing
 
-1. **Decision-authority attestation** — verify that a human, not an agent,
-   approved the exact merged tree, and that required checks ran on that commit.
-   Manji's case study shows the current mechanism fails in all three ways.
-2. **Protection-drift detection** — record branch-protection/ruleset state
-   outside the repo and alert on change. "Agents disabling branch protection" is
-   a documented behaviour, not a hypothetical.
-3. **A production-grade agent runtime-enforcement layer** — the research
-   prototypes (AgentSpec, VIGIL, SEAgent) are the design; nothing ships in CI.
-4. **Multi-scanner workflow security with a confirmed baseline** — Fares et al.
-   give the classification; a curated, versioned corpus of confirmed weaknesses
-   would let teams validate a scanner before making it blocking.
-5. **Sandbox contract for coding agents** — what an agent may read, write,
-   execute, and network-reach, expressed as a verifiable policy rather than
-   tool-specific configuration.
-6. **Gate-scope verification** — our own finding: a gate that silently skips
-   files is not a gate.
+1. **Decision-authority attestation** — verify that a human, not an agent, approved the exact merged tree, and that required checks ran on that commit. Manji's case study shows the current mechanism fails in all three ways.
+2. **Protection-drift detection** — record branch-protection/ruleset state outside the repo and alert on change. "Agents disabling branch protection" is a documented behaviour, not a hypothetical.
+3. **A production-grade agent runtime-enforcement layer** — the research prototypes (AgentSpec, VIGIL, SEAgent) are the design; nothing ships in CI.
+4. **Multi-scanner workflow security with a confirmed baseline** — Fares et al. give the classification; a curated, versioned corpus of confirmed weaknesses would let teams validate a scanner before making it blocking.
+5. **Sandbox contract for coding agents** — what an agent may read, write, execute, and network-reach, expressed as a verifiable policy rather than tool-specific configuration.
+6. **Gate-scope verification** — our own finding: a gate that silently skips files is not a gate.
 
 ## Unverified leads (do not cite without checking)
 
-- Zahan et al., "What are weak links in the software supply chain?" (MSR 2022) —
-  not located; the closest verified anchors are Ladisa et al. 2023 and
-  "Trusting Trust: Humans in the Software Supply Chain Loop" (IEEE S&P 2022,
-  DOI 10.1109/MSEC.2022.3173123).
-- Provos et al., "Preventing Privilege Escalation" (USENIX Security 2003) —
-  exists (Deep Blue record) but has no DOI; cite by venue/year only.
-- Saltzer & Schroeder 1975 — no DOI; use the 2012 IEEE S&P retrospective
-  (DOI 10.1109/MSP.2012.85) or arXiv:2407.05710 as the verifiable anchor.
-- SideKernel (arXiv:2610.02456) and "The Compiler May Read It, the Agent May
-  Not" (arXiv:2609.35557) — surfaced in search but abstracts were not retrieved
-  in this run; both are directly relevant to sandboxing and held-out evaluation.
+- Zahan et al., "What are weak links in the software supply chain?" (MSR 2022) — not located; the closest verified anchors are Ladisa et al. 2023 and "Trusting Trust: Humans in the Software Supply Chain Loop" (IEEE S&P 2022, DOI 10.1109/MSEC.2022.3173123).
+- Provos et al., "Preventing Privilege Escalation" (USENIX Security 2003) — exists (Deep Blue record) but has no DOI; cite by venue/year only.
+- Saltzer & Schroeder 1975 — no DOI; use the 2012 IEEE S&P retrospective (DOI 10.1109/MSP.2012.85) or arXiv:2407.05710 as the verifiable anchor.
+- SideKernel (arXiv:2610.02456) and "The Compiler May Read It, the Agent May Not" (arXiv:2609.35557) — surfaced in search but abstracts were not retrieved in this run; both are directly relevant to sandboxing and held-out evaluation.
 - SLSA empirical work exists only as SSRN preprints — not peer-reviewed.

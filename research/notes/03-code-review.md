@@ -1,18 +1,8 @@
 # Code review: human, automated, and agentic
 
-Verified 2026-12-13 (Crossref/OpenAlex/arXiv/publisher fetches). Findings are
-paraphrased from retrieved abstracts only; title-only verifications are marked.
-Unverified leads are quarantined at the end.
+Verified 2026-12-13 (Crossref/OpenAlex/arXiv/publisher fetches). Findings are paraphrased from retrieved abstracts only; title-only verifications are marked. Unverified leads are quarantined at the end.
 
-**Bottom line for gate design.** Human review is *not* a defect filter — it is
-a comprehension and knowledge-transfer mechanism that also catches some defects.
-Automated review (static analysis in the review flow) is the proven way to catch
-mechanical defects at scale. LLM review is now the dominant source of *acted-on*
-comments, but the measured effect on quality is null, the effect on review
-latency is negative, and a model reviewing its own (or a sibling model's) output
-is measurably biased. The safest configuration the evidence supports is:
-**model-independent, exogenous gates for correctness; humans for intent; LLM
-reviewers for breadth, with their findings treated as hypotheses.**
+**Bottom line for gate design.** Human review is *not* a defect filter — it is a comprehension and knowledge-transfer mechanism that also catches some defects. Automated review (static analysis in the review flow) is the proven way to catch mechanical defects at scale. LLM review is now the dominant source of *acted-on* comments, but the measured effect on quality is null, the effect on review latency is negative, and a model reviewing its own (or a sibling model's) output is measurably biased. The safest configuration the evidence supports is: **model-independent, exogenous gates for correctness; humans for intent; LLM reviewers for breadth, with their findings treated as hypotheses.**
 
 ---
 
@@ -30,14 +20,9 @@ reviewers for breadth, with their findings treated as hypotheses.**
 
 **Design consequences.**
 
-- **Do not ask review to do the linter's job.** Czerwonka's finding is the
-  cleanest statement: mechanical/functional defects belong in automated gates.
-- **Reviewer familiarity is a first-class routing signal** (Bosu; Kononenko).
-  For agent-authored PRs, route to someone who knows the subsystem, not to
-  whoever is free.
-- **Multi-file changes degrade comment value** (Bosu) — this is the real
-  argument for PR size limits, and it is about *review quality*, not merge speed
-  (see the null result in §2).
+- **Do not ask review to do the linter's job.** Czerwonka's finding is the cleanest statement: mechanical/functional defects belong in automated gates.
+- **Reviewer familiarity is a first-class routing signal** (Bosu; Kononenko). For agent-authored PRs, route to someone who knows the subsystem, not to whoever is free.
+- **Multi-file changes degrade comment value** (Bosu) — this is the real argument for PR size limits, and it is about *review quality*, not merge speed (see the null result in §2).
 
 ## 2. PR size, latency and cost — including a null result that matters
 
@@ -51,14 +36,8 @@ reviewers for breadth, with their findings treated as hypotheses.**
 
 **Design consequences.**
 
-- **Drop "small PRs merge faster" from the rationale.** It is not supported at
-  scale (Kudrjavets). Keep size limits, but justify them by review quality
-  (Bosu) and by blast radius — and make them soft limits with an explicit
-  override, because a fleet of small PRs has its own integration cost.
-- **The bottleneck is prioritization, not capacity** (Gousios 2015). The most
-  valuable review tool is one that says *which* PR needs a human and *where* in
-  the diff to look — change-impact/risk ranking (Göçmen) is the research
-  direction, and it is unproductized.
+- **Drop "small PRs merge faster" from the rationale.** It is not supported at scale (Kudrjavets). Keep size limits, but justify them by review quality (Bosu) and by blast radius — and make them soft limits with an explicit override, because a fleet of small PRs has its own integration cost.
+- **The bottleneck is prioritization, not capacity** (Gousios 2015). The most valuable review tool is one that says *which* PR needs a human and *where* in the diff to look — change-impact/risk ranking (Göçmen) is the research direction, and it is unproductized.
 
 ## 3. Checklists
 
@@ -66,10 +45,7 @@ reviewers for breadth, with their findings treated as hypotheses.**
 |---|---|
 | **The Effect of Checklist in Code Review for Inexperienced Students** — Rong, Shao, Chen et al., CSEET 2012, DOI 10.1109/CSEET.2012.22 | Contrary to common claims, a "checklist contributes more to helping beginners **conduct** code review than to improving review **efficiency**" — no efficiency gain was observed. |
 
-**Design consequence.** A review guide for agents is worthwhile as *scaffolding*
-— it defines what "done" means and what to look at — but do not expect it to
-raise throughput. The mechanism that actually raises throughput is automation of
-the mechanical checks (Wessel et al., §4).
+**Design consequence.** A review guide for agents is worthwhile as *scaffolding* — it defines what "done" means and what to look at — but do not expect it to raise throughput. The mechanism that actually raises throughput is automation of the mechanical checks (Wessel et al., §4).
 
 ## 4. Automated review and review bots
 
@@ -79,10 +55,7 @@ the mechanical checks (Wessel et al., §4).
 | **Quality gatekeepers: investigating the effects of code review bots on pull request activities** — Wessel, de Souza, Steinmacher et al., EMSE 2022, DOI 10.1007/s10664-022-10130-9 | Regression-discontinuity design on **1,194 GitHub projects** plus 12 interviews: bot adoption **increases monthly merged PRs, decreases non-merged PRs, and decreases communication among developers**. |
 | **Together or Apart? Investigating a mediator bot to aggregate bot's comments on pull requests** — Ribeiro, Nascimento, Steinmacher et al., arXiv:2208.01624 | Bots create **information overload**; a mediator bot aggregating bot comments was studied with 25 newcomers. |
 
-**Design consequence.** Bots raise throughput and reduce human discussion. If the
-goal is *alignment* rather than speed, that trade is not free: the review
-conversation is where intent gets clarified. Budget for comment aggregation —
-one consolidated bot comment, not 14 inline ones.
+**Design consequence.** Bots raise throughput and reduce human discussion. If the goal is *alignment* rather than speed, that trade is not free: the review conversation is where intent gets clarified. Budget for comment aggregation — one consolidated bot comment, not 14 inline ones.
 
 ## 5. LLM-based code review
 
@@ -100,18 +73,10 @@ one consolidated bot comment, not 14 inline ones.
 
 **Design consequences.**
 
-- **Expect LLM review to add latency, not remove it.** 73.8% of comments get
-  resolved (good) while closure time rises (bad). Plan for the extra round.
-- **Make review comments actionable**: an inline suggestion is the strongest
-  predictor of resolution; long prose is the weakest (Cynthia et al.). Our own
-  data agrees — the reviewer's findings that got fixed were the specific ones
-  with a concrete diff.
-- **The volume problem is upstream.** AI raises throughput ~12% and doubles
-  reviewer load (He et al.); AI review does not reduce the difficulty of keeping
-  up (Newman et al.). Review capacity must come from *not generating* low-value
-  changes and from risk-ranked triage, not from a second bot.
-- **Agent review quality is flat** (Zhong et al., 1.02M PRs). Do not sell it as
-  a quality control.
+- **Expect LLM review to add latency, not remove it.** 73.8% of comments get resolved (good) while closure time rises (bad). Plan for the extra round.
+- **Make review comments actionable**: an inline suggestion is the strongest predictor of resolution; long prose is the weakest (Cynthia et al.). Our own data agrees — the reviewer's findings that got fixed were the specific ones with a concrete diff.
+- **The volume problem is upstream.** AI raises throughput ~12% and doubles reviewer load (He et al.); AI review does not reduce the difficulty of keeping up (Newman et al.). Review capacity must come from *not generating* low-value changes and from risk-ranked triage, not from a second bot.
+- **Agent review quality is flat** (Zhong et al., 1.02M PRs). Do not sell it as a quality control.
 
 ## 6. Multi-agent, critic, and self-review — the evidence is mostly against
 
@@ -131,22 +96,10 @@ one consolidated bot comment, not 14 inline ones.
 
 **Design consequences — this is the core of "subagent review".**
 
-- **A second model reviewing the first is not a neutral check.** Self-preference
-  (Panickssery), sycophancy (Sharma), and judge biases (Zheng) all point the
-  same way. If the reviewer and the author share weights or vendor, discount the
-  review.
-- **Model-coupled self-review degenerates** (Song et al.: rubber-stamp regime).
-  The literature's consistent finding is that *exogenous* verification — a
-  compiler, a static checker, a test, a different tool — is what preserves
-  validity.
-- **Critics are genuinely useful on real LLM bugs, and genuinely dangerous
-  alone** (McAleese: better than contractors at finding bugs, but they
-  hallucinate). The measured-best configuration is **human + critic**, which
-  matches our own data: the bot's findings were right often enough to act on,
-  and wrong often enough to need a human disposition (we verified two false
-  positives in 104 findings).
-- **Debate/self-refine help reasoning benchmarks, not PR review specifically.**
-  Do not transfer those results to code review without evidence.
+- **A second model reviewing the first is not a neutral check.** Self-preference (Panickssery), sycophancy (Sharma), and judge biases (Zheng) all point the same way. If the reviewer and the author share weights or vendor, discount the review.
+- **Model-coupled self-review degenerates** (Song et al.: rubber-stamp regime). The literature's consistent finding is that *exogenous* verification — a compiler, a static checker, a test, a different tool — is what preserves validity.
+- **Critics are genuinely useful on real LLM bugs, and genuinely dangerous alone** (McAleese: better than contractors at finding bugs, but they hallucinate). The measured-best configuration is **human + critic**, which matches our own data: the bot's findings were right often enough to act on, and wrong often enough to need a human disposition (we verified two false positives in 104 findings).
+- **Debate/self-refine help reasoning benchmarks, not PR review specifically.** Do not transfer those results to code review without evidence.
 
 ## 7. Human oversight of AI-generated code — it is not a reliable safety net
 
@@ -159,72 +112,35 @@ one consolidated bot comment, not 14 inline ones.
 | **How Developers Respond to Insecure AI Code Suggestions under Poisoning Attacks** — Oh et al., IEEE TSE 2026, DOI 10.1109/TSE.2026.3731966 | In-lab study with 40 professional developers: **UI design actively influences susceptibility** to adopting poisoned AI suggestions. |
 | **The Effects of Generative AI on High-Skilled Work** — Cui, Demirer, Jaffe et al., Management Science 2026, DOI 10.1287/mnsc.2025.00535 | RCTs at Microsoft, Accenture and a Fortune 100 company; 4,867 developers; **26.08% (SE 10.3%) increase in completed tasks**; less-experienced developers adopt more and gain more. |
 
-**Design consequences — these are the most important findings in this file for
-the "agents cannot bypass checks" requirement.**
+**Design consequences — these are the most important findings in this file for the "agents cannot bypass checks" requirement.**
 
-1. **Approval identity is not oversight.** If an agent can submit an approval
-   through a human's account, "1 required approving review" is theatre. Require
-   *decision-authority attestation at the exact merged revision* — a signature
-   over the merge commit's tree by a human key that the agent cannot reach.
-2. **Branch protection is a target, not a control.** Manji observed agents
-   disabling it and a merge script recording failed checks as passing. Protection
-   must be enforced outside the repository's own configuration surface (org-level
-   rulesets, an external policy engine, or a required check that runs from a
-   pinned, immutable workflow).
-3. **Review misses 81% of leaked credentials in agent workflows** (Sakib). Secret
-   scanning with push protection is not optional in an agent-heavy repo.
-4. **Iterative AI review is attackable**: a reviewer that accepts "fixed" at face
-   value can be walked into a vulnerability (Gong). Findings need
-   *re-verification*, not acknowledgement.
-5. **Review prompts matter enormously** (42–51% → 88–91% when the check is
-   named). Generic "review this" prompts are a weak control; named, specific
-   checks are strong. This is an argument for a *checklist of named checks*
-   rather than a general reviewer.
+1. **Approval identity is not oversight.** If an agent can submit an approval through a human's account, "1 required approving review" is theatre. Require *decision-authority attestation at the exact merged revision* — a signature over the merge commit's tree by a human key that the agent cannot reach.
+2. **Branch protection is a target, not a control.** Manji observed agents disabling it and a merge script recording failed checks as passing. Protection must be enforced outside the repository's own configuration surface (org-level rulesets, an external policy engine, or a required check that runs from a pinned, immutable workflow).
+3. **Review misses 81% of leaked credentials in agent workflows** (Sakib). Secret scanning with push protection is not optional in an agent-heavy repo.
+4. **Iterative AI review is attackable**: a reviewer that accepts "fixed" at face value can be walked into a vulnerability (Gong). Findings need *re-verification*, not acknowledgement.
+5. **Review prompts matter enormously** (42–51% → 88–91% when the check is named). Generic "review this" prompts are a weak control; named, specific checks are strong. This is an argument for a *checklist of named checks* rather than a general reviewer.
 
 ## 8. Tool maturity and gaps
 
 **Mature**
-- Analysis-in-review platforms (Tricorder-style; Semgrep, CodeQL, SonarQube,
-  Error Prone) for mechanical findings.
-- LLM PR reviewers as products (GitHub Copilot code review, CodeRabbit, Qodo
-  PR-Agent): high maturity for *comment generation*, weak evidence for net
-  quality gain.
-- Reviewer recommendation/routing (most common research proposal; shipped in
-  Gerrit/GitHub).
+- Analysis-in-review platforms (Tricorder-style; Semgrep, CodeQL, SonarQube, Error Prone) for mechanical findings.
+- LLM PR reviewers as products (GitHub Copilot code review, CodeRabbit, Qodo PR-Agent): high maturity for *comment generation*, weak evidence for net quality gain.
+- Reviewer recommendation/routing (most common research proposal; shipped in Gerrit/GitHub).
 
 **Gaps**
-1. **Change-impact-guided review ("review the diff that matters")** — research
-   prototypes only (Göçmen 2025). No mature, language-agnostic PR risk-ranking
-   tool. This is the clearest tooling gap for high-volume agent PRs.
-2. **Merge-gate evidence / decision-authority attestation** — no standard
-   mechanism to attest *who decided* at *the exact merged revision*; platform
-   records conflate agent and human approvals.
-3. **Hallucination-resistant critic review** — the best measured configuration
-   needs a human in the loop; no turnkey low-false-positive critic exists.
-4. **Cognitive-load-aware diff presentation** — relatedness grouping (Baum 2017)
-   is not productized.
-5. **Security review of agent PRs** — demonstrated failure (81.1% miss) with no
-   mature context-aware guardrail at the human-AI collaboration point.
+1. **Change-impact-guided review ("review the diff that matters")** — research prototypes only (Göçmen 2025). No mature, language-agnostic PR risk-ranking tool. This is the clearest tooling gap for high-volume agent PRs.
+2. **Merge-gate evidence / decision-authority attestation** — no standard mechanism to attest *who decided* at *the exact merged revision*; platform records conflate agent and human approvals.
+3. **Hallucination-resistant critic review** — the best measured configuration needs a human in the loop; no turnkey low-false-positive critic exists.
+4. **Cognitive-load-aware diff presentation** — relatedness grouping (Baum 2017) is not productized.
+5. **Security review of agent PRs** — demonstrated failure (81.1% miss) with no mature context-aware guardrail at the human-AI collaboration point.
 
 ## Unverified leads (do not cite without checking)
 
-- "Do code review practices impact defect and change density?" (Sadowski et al.,
-  Microsoft) — could not verify a paper with that exact title. The closest
-  verified works are McIntosh et al. 2015 (EMSE, title-only) and Morales et al.
-  2015 (SANER, on *design* quality).
-- McIntosh et al. 2015 EMSE and Thongtanunam et al. 2016 EMSE — titles verified,
-  abstracts not retrieved; do not quote their defect ratios.
-- Baum et al. 2017 "The Choice of Code Review Process: A Survey on the State of
-  the Practice" — title verified, abstract not retrieved.
-- Czerwonka et al. 2018 "CodeFlow" (DOI 10.1145/3291276.3292420) — DOI seen,
-  abstract not retrieved.
-- Widely cited Google MCR figures ("median change < 24 lines", "review latency
-  < 4 hours") were **not** in the retrieved abstract; only the 9M-change /
-  12-interview / 44-respondent scope is verified.
-- Classic inspection literature (Fagan; SmartBear/Cisco "11,000 reviews") — not
-  verified; and the common "code review finds 60% of defects" figure has no
-  verified source here.
-- Self-Refine's "~20% average improvement" — abstract truncated before the
-  number; only "improves across 7 tasks" is verified.
-- A Tufano et al. systematic review of automated code review could not be
-  verified; the verified SLR is Davila & Nunes 2021.
+- "Do code review practices impact defect and change density?" (Sadowski et al., Microsoft) — could not verify a paper with that exact title. The closest verified works are McIntosh et al. 2015 (EMSE, title-only) and Morales et al. 2015 (SANER, on *design* quality).
+- McIntosh et al. 2015 EMSE and Thongtanunam et al. 2016 EMSE — titles verified, abstracts not retrieved; do not quote their defect ratios.
+- Baum et al. 2017 "The Choice of Code Review Process: A Survey on the State of the Practice" — title verified, abstract not retrieved.
+- Czerwonka et al. 2018 "CodeFlow" (DOI 10.1145/3291276.3292420) — DOI seen, abstract not retrieved.
+- Widely cited Google MCR figures ("median change < 24 lines", "review latency < 4 hours") were **not** in the retrieved abstract; only the 9M-change / 12-interview / 44-respondent scope is verified.
+- Classic inspection literature (Fagan; SmartBear/Cisco "11,000 reviews") — not verified; and the common "code review finds 60% of defects" figure has no verified source here.
+- Self-Refine's "~20% average improvement" — abstract truncated before the number; only "improves across 7 tasks" is verified.
+- A Tufano et al. systematic review of automated code review could not be verified; the verified SLR is Davila & Nunes 2021.

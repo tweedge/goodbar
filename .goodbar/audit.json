@@ -10,7 +10,84 @@
         "Manji, arXiv:2610.28683"
       ],
       "details": {
-        "verify_command": "gh api repos/OWNER/REPO/branches/BRANCH/protection"
+        "protection": null,
+        "rulesets": [
+          {
+            "conditions": {
+              "ref_name": {
+                "exclude": [],
+                "include": [
+                  "~DEFAULT_BRANCH"
+                ]
+              }
+            },
+            "enforcement": "active",
+            "name": "goodbar minimum bar",
+            "rules": [
+              {
+                "type": "deletion"
+              },
+              {
+                "type": "non_fast_forward"
+              },
+              {
+                "parameters": {
+                  "allowed_merge_methods": [
+                    "merge",
+                    "squash",
+                    "rebase"
+                  ],
+                  "dismiss_stale_reviews_on_push": true,
+                  "require_code_owner_review": true,
+                  "require_extra_approval_for_unattributed_changes": true,
+                  "require_last_push_approval": false,
+                  "required_approving_review_count": 1,
+                  "required_review_thread_resolution": false,
+                  "required_reviewers": []
+                },
+                "type": "pull_request"
+              },
+              {
+                "parameters": {
+                  "do_not_enforce_on_create": false,
+                  "required_status_checks": [
+                    {
+                      "context": "format, lint, build, test",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "dependency advisories and policy",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "Audit our own workflows",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "Dependency review",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "Secret scan",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "Semgrep",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "Audit the gates",
+                      "integration_id": 15368
+                    }
+                  ],
+                  "strict_required_status_checks_policy": false
+                },
+                "type": "required_status_checks"
+              }
+            ],
+            "target": "branch"
+          }
+        ]
       },
       "enforced": "Nothing merges to the default branch without required status checks passing and at least one approving review.",
       "evidence": [],
@@ -18,13 +95,17 @@
       "id": "branch-protection",
       "remediation": {
         "steps": [
-          "Re-run the audit with --online to read branch protection.",
-          "Enable required status checks and at least one approving review on the default branch."
+          "Enable branch protection (or a ruleset) on the default branch.",
+          "Require status checks to pass, require at least 1 approving review, and enable 'dismiss stale reviews'.",
+          "If CODEOWNERS exists, enable 'require review from Code Owners'.",
+          "Or import the shipped ruleset: Settings > Rules > Rulesets > New ruleset > Import a ruleset, with `goodbar template github/ruleset.json`.",
+          "Verify with: gh api repos/OWNER/REPO/rulesets"
         ],
+        "template": "github/ruleset.json",
         "verify": "goodbar audit . --online"
       },
-      "status": "unknown",
-      "summary": "Branch protection not verified (online checks not requested). Re-run with --online.",
+      "status": "pass",
+      "summary": "Default branch requires status checks and an approving review.",
       "tier": "required",
       "title": "Default branch is protected with required checks and a required review",
       "why": "Without this every other control is advisory. Agents have been observed disabling branch protection, and a merge script recording failed checks as passing; 71 of 263 merges (27%) at one company rested only on an approval a coding agent submitted through the lead's GitHub account (Manji, arXiv:2610.28683)."
@@ -471,8 +552,8 @@
         "Basak et al., ESEM 2023, DOI 10.1109/esem56168.2023.10304853"
       ],
       "details": {
-        "push_protection": null,
-        "secret_scanning": null
+        "push_protection": "disabled",
+        "secret_scanning": "disabled"
       },
       "enforced": "Platform secret scanning (ideally with push protection) is enabled, or a secret scanner runs in CI.",
       "evidence": [
@@ -954,7 +1035,7 @@
       "why": "Code-comment inconsistencies are empirically common: 1.3 billion AST-level changes across 1,500 systems show which code changes leave comments stale (Wen et al., ICPC 2019, DOI 10.1109/ICPC.2019.00019)."
     }
   ],
-  "generated": "2026-12-13T20:16:17+00:00",
+  "generated": "2026-12-13T20:30:27+00:00",
   "grade": {
     "advisory": {
       "fail": 2,
@@ -967,8 +1048,8 @@
       {
         "id": "governance",
         "required_fail": 0,
-        "required_pass": 3,
-        "required_unknown": 1,
+        "required_pass": 4,
+        "required_unknown": 0,
         "summary": "Controls that decide whether the other controls can be skipped, disabled, or satisfied by an agent acting on its own.",
         "title": "Gates an agent cannot bypass"
       },
@@ -1013,10 +1094,8 @@
         "title": "Changes are reviewable and traceable"
       }
     ],
-    "letter": "B",
-    "notes": [
-      "1 required control(s) could not be verified offline; re-run with --online for a final grade."
-    ],
+    "letter": "A",
+    "notes": [],
     "recommended": {
       "fail": 1,
       "na": 1,
@@ -1026,8 +1105,8 @@
     "required": {
       "fail": 0,
       "na": 0,
-      "pass": 14,
-      "unknown": 1
+      "pass": 15,
+      "unknown": 0
     }
   },
   "not_enforced": [
@@ -1113,7 +1192,7 @@
     "default_branch": "main",
     "name": "lowbar",
     "path": "/home/tweedge/lowbar",
-    "remote": "git@github.com:tweedge/lowbar.git"
+    "remote": "git@github.com:tweedge/goodbar.git"
   },
   "schema": "goodbar-audit/1"
 }

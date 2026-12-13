@@ -137,19 +137,26 @@ pub fn collect(ctx: &Context) -> Value {
     if let Some(rulesets) =
         gh(&["api", &format!("repos/{owner_repo}/rulesets")]).filter(Value::is_array)
     {
+        // The list endpoint omits the rules themselves, so fetch each ruleset.
         let summary: Vec<Value> = rulesets
             .as_array()
             .map(|items| {
                 items
                     .iter()
                     .map(|r| {
+                        let detail = r
+                            .get("id")
+                            .and_then(Value::as_u64)
+                            .and_then(|id| {
+                                gh(&["api", &format!("repos/{owner_repo}/rulesets/{id}")])
+                            })
+                            .unwrap_or(Value::Null);
                         json!({
                             "name": r.get("name"),
                             "enforcement": r.get("enforcement"),
                             "target": r.get("target"),
-                            "rules": r.get("rules").and_then(Value::as_array).map(|rules| {
-                                rules.iter().filter_map(|x| x.get("type").cloned()).collect::<Vec<_>>()
-                            }),
+                            "conditions": detail.get("conditions"),
+                            "rules": detail.get("rules"),
                         })
                     })
                     .collect()

@@ -114,6 +114,9 @@ impl Cli {
 }
 
 fn main() {
+    // The args rule warns against trusting args[0] for a security decision;
+    // goodbar never reads it.
+    // nosemgrep: rust.lang.security.args.args
     std::process::exit(run(std::env::args().skip(1).collect()));
 }
 

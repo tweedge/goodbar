@@ -111,11 +111,13 @@ pub static CONTROLS: &[Control] = &[
         citations: &["Manji, arXiv:2610.28683"],
         applies_to: ALL,
         remediation: RemediationDef::steps(&[
-            "Enable branch protection (or an org ruleset) on the default branch.",
+            "Enable branch protection (or a ruleset) on the default branch.",
             "Require status checks to pass, require at least 1 approving review, and enable 'dismiss stale reviews'.",
             "If CODEOWNERS exists, enable 'require review from Code Owners'.",
-            "Verify with: gh api repos/OWNER/REPO/branches/BRANCH/protection",
+            "Or import the shipped ruleset: Settings > Rules > Rulesets > New ruleset > Import a ruleset, with `goodbar template github/ruleset.json`.",
+            "Verify with: gh api repos/OWNER/REPO/rulesets",
         ])
+        .template("github/ruleset.json")
         .verify(ONLINE),
     },
     Control {

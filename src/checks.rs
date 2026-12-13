@@ -362,6 +362,79 @@ fn present(value: Option<&Value>) -> Option<&Value> {
 // governance
 // --------------------------------------------------------------------------
 
+/// What the active rulesets fail to require. A ruleset only counts when it is
+/// enforced, targets branches, covers the default branch, and carries the rule
+/// with the setting the bar asks for.
+fn ruleset_problems(rulesets: &[Value], default_branch: &str) -> Vec<&'static str> {
+    let covers_default_branch = |ruleset: &Value| {
+        if ruleset
+            .get("target")
+            .and_then(Value::as_str)
+            .is_some_and(|target| target != "branch")
+        {
+            return false;
+        }
+        let Some(ref_name) = ruleset.get("conditions").and_then(|c| c.get("ref_name")) else {
+            return true;
+        };
+        let names = |key: &str| {
+            ref_name
+                .get(key)
+                .and_then(Value::as_array)
+                .is_some_and(|patterns| {
+                    patterns.iter().any(|p| {
+                        p.as_str()
+                            .is_some_and(|p| p == "~DEFAULT_BRANCH" || p == default_branch)
+                    })
+                })
+        };
+        names("include") && !names("exclude")
+    };
+    let parameters = |kind: &str| -> Vec<&Value> {
+        rulesets
+            .iter()
+            .filter(|r| r.get("enforcement").and_then(Value::as_str) == Some("active"))
+            .filter(|r| covers_default_branch(r))
+            .filter_map(|r| r.get("rules")?.as_array())
+            .flatten()
+            .filter(|rule| rule.get("type").and_then(Value::as_str) == Some(kind))
+            .filter_map(|rule| rule.get("parameters"))
+            .collect()
+    };
+    let mut problems = Vec::new();
+
+    let reviews = parameters("pull_request");
+    if reviews.is_empty() {
+        problems.push("no ruleset requires a pull request review");
+    } else if reviews
+        .iter()
+        .filter_map(|p| {
+            p.get("required_approving_review_count")
+                .and_then(Value::as_u64)
+        })
+        .max()
+        .unwrap_or(0)
+        == 0
+    {
+        problems.push("no ruleset requires an approving review");
+    }
+
+    let checks = parameters("required_status_checks");
+    if checks.is_empty() {
+        problems.push("no ruleset requires status checks");
+    } else if checks
+        .iter()
+        .filter_map(|p| p.get("required_status_checks")?.as_array())
+        .map(Vec::len)
+        .max()
+        .unwrap_or(0)
+        == 0
+    {
+        problems.push("the required status checks list is empty");
+    }
+    problems
+}
+
 fn check_branch_protection(ctx: &Context) -> Result {
     let cid = "branch-protection";
     let data = &ctx.online;
@@ -427,23 +500,11 @@ fn check_branch_protection(ctx: &Context) -> Result {
             problems.push("branch deletion allowed");
         }
     } else {
-        let active: Vec<&Value> = rulesets
-            .iter()
-            .filter(|r| r.get("enforcement").and_then(Value::as_str) == Some("active"))
-            .collect();
-        let has_rule = |rule: &str| {
-            active.iter().any(|r| {
-                r.get("rules")
-                    .and_then(Value::as_array)
-                    .is_some_and(|rules| rules.iter().any(|x| x.as_str() == Some(rule)))
-            })
-        };
-        if !has_rule("required_status_checks") {
-            problems.push("no ruleset requires status checks");
-        }
-        if !has_rule("pull_request") {
-            problems.push("no ruleset requires a pull request review");
-        }
+        let branch = data
+            .get("default_branch")
+            .and_then(Value::as_str)
+            .unwrap_or(&ctx.default_branch);
+        problems.extend(ruleset_problems(&rulesets, branch));
     }
 
     let details = json!({ "protection": prot, "rulesets": rulesets });
@@ -1699,6 +1760,71 @@ pub fn check(ctx: &Context, id: &'static str) -> Option<Result> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_shipped_ruleset_meets_the_bar() {
+        let ruleset: Value =
+            serde_json::from_str(include_str!("../rulesets/goodbar.json")).expect("valid JSON");
+        assert!(ruleset_problems(&[ruleset], "main").is_empty());
+    }
+
+    #[test]
+    fn rulesets_are_judged_on_their_settings() {
+        let weak = vec![serde_json::json!({
+            "enforcement": "active",
+            "rules": [
+                { "type": "pull_request", "parameters": { "required_approving_review_count": 0 } },
+                { "type": "required_status_checks", "parameters": { "required_status_checks": [] } }
+            ]
+        })];
+        assert_eq!(
+            ruleset_problems(&weak, "main"),
+            vec![
+                "no ruleset requires an approving review",
+                "the required status checks list is empty"
+            ]
+        );
+
+        let disabled = vec![serde_json::json!({ "enforcement": "disabled", "rules": [] })];
+        assert_eq!(
+            ruleset_problems(&disabled, "main"),
+            vec![
+                "no ruleset requires a pull request review",
+                "no ruleset requires status checks"
+            ]
+        );
+        assert_eq!(
+            ruleset_problems(&[], "main"),
+            vec![
+                "no ruleset requires a pull request review",
+                "no ruleset requires status checks"
+            ]
+        );
+    }
+
+    #[test]
+    fn rulesets_for_other_refs_do_not_count() {
+        let other_branch = vec![serde_json::json!({
+            "enforcement": "active",
+            "target": "branch",
+            "conditions": { "ref_name": { "include": ["release/*"], "exclude": [] } },
+            "rules": [
+                { "type": "pull_request", "parameters": { "required_approving_review_count": 1 } },
+                { "type": "required_status_checks", "parameters": { "required_status_checks": [{ "context": "x" }] } }
+            ]
+        })];
+        assert_eq!(
+            ruleset_problems(&other_branch, "main"),
+            vec![
+                "no ruleset requires a pull request review",
+                "no ruleset requires status checks"
+            ]
+        );
+
+        let tags =
+            vec![serde_json::json!({ "enforcement": "active", "target": "tag", "rules": [] })];
+        assert_eq!(ruleset_problems(&tags, "main").len(), 2);
+    }
 
     #[test]
     fn sha_pinning() {

@@ -100,6 +100,23 @@ The action builds goodbar from the pinned commit, so no binary is downloaded:
 
 `templates/gitlab/goodbar.yml` is a job that downloads the release, verifies it against `SHA256SUMS`, and runs the audit on merge requests and the default branch. The scratch image has no shell, so a GitLab `script:` block installs the binary itself; run the image directly when you only need the audit.
 
+## Branch protection as a file
+
+goodbar ships a ruleset you can import instead of clicking through settings. [`rulesets/goodbar.json`](rulesets/goodbar.json) is the one for this repository; `goodbar template github/ruleset.json` prints a generic one that requires the `Audit the gates` check.
+
+Settings > Rules > Rulesets > New ruleset > Import a ruleset > choose the file > Create.
+
+| Rule | Setting | Control it satisfies |
+|---|---|---|
+| `pull_request` | 1 approving review, stale reviews dismissed, code owner review required | `branch-protection`, `codeowners-gates` |
+| `required_status_checks` | the seven jobs of `ci.yml`, `security.yml` and `goodbar.yml`, accepted from GitHub Actions only (`integration_id` 15368) | `branch-protection` |
+| `deletion` | the default branch cannot be deleted | `branch-protection` |
+| `non_fast_forward` | no force pushes | `branch-protection` |
+
+There are no bypass actors: nobody, including repository administrators, can push to the default branch or merge without the checks. To get out of a jam, set the ruleset to Disabled for a moment rather than adding a bypass.
+
+For a solo maintainer this has a consequence: GitHub does not let you approve your own pull request, so every change needs an approval from another account. If you would rather merge alone, set `required_approving_review_count` to 0 - goodbar will then report `branch-protection` as failing, which is the honest reading of the control.
+
 ## The loop
 
 The tool is half of a two-part system. The other half is an agent.
@@ -251,6 +268,7 @@ templates/
   github/ci-shell.yml         shellcheck + bash -n + bats
   github/security.yml         zizmor + dependency-review + gitleaks + CodeQL
   github/goodbar.yml          run this audit as a required check
+  github/ruleset.json         branch ruleset to import (see below)
   gitlab/ci-*.yml             the same jobs as GitLab fragments
   gitlab/goodbar.yml          run this audit as a GitLab job
   CODEOWNERS                  protects the gates and the oracle

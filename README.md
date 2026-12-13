@@ -1,14 +1,16 @@
-# goodbar
+# goodbar 🍫
 
-**The bar a repository has to clear before a software factory can be trusted with it.**
+Right now a lot of code is being written with LLMs - and running unchecked, LLMs often produce slop. Bugs. Goofs. Etc. This problem is only becoming larger as companies gear up to make "software factories" with agents running most or all changes.
 
-`goodbar` audits a repository against a research-backed minimum set of quality gates - the controls that stop an AI-assisted change from landing unverified - and produces a report a coding agent can act on.
+The thing is, people also make these sorts of mistakes, and we have excellent tools to deal with "the obvious stuff" - CI! Static analysis! Testing! Type safety! etc.! And there are new tools being built to harness LLMs for ex. spec-driven development.
 
-It is not a great bar. It is a good bar: a floor, not a ceiling. A repository at the bar is safe to hand to an agent. It is not finished.
+goodbar audits your repository for safe, studied practices on code quality which will elevate your code or your agents' code. goodbar audits your repository and produces a report that you or your agent can implement, then can run as a CI job to ensure your repository stays at that bar.
+
+To be clear: it's a goodbar. Not a greatbar. It won't solve all human or agentic problems, like an agent making a crappy architecture, or duplicating a bunch of code, or the intern breaking production, or so on.
 
 ## Where goodbar sits in a software factory
 
-A software factory is the pipeline that turns a task into a merged change: an agent writes code, static checks and tests run, a reviewer approves, the change lands. The factory is only as good as its gates, and gates rot quietly: a workflow loses its `permissions:` block, a linter gets scoped to one directory, a branch rule gets switched off.
+A software factory is the pipeline that turns a task into a merged change: an agent writes code, static checks and tests run, a reviewer approves, the change lands. The factory is only as good as its gates, which rot quietly: a workflow loses its `permissions:` block, a linter gets scoped to one directory, a branch rule gets switched off.
 
 goodbar runs **in the factory**, against the factory's own repository, and answers one question: *would the static checks still catch a bad change?* It reads the repository's CI configuration, gate settings and ownership rules, executes nothing, and reports which gates exist, which are missing, and which can be bypassed. It does not run your tests or your linter; it checks that the pipeline will.
 
@@ -34,9 +36,9 @@ goodbar audit . --online --fail-under B     # exit 1 below grade B (for CI)
 Other commands:
 
 ```bash
-goodbar controls                             # every control, its tier and its rationale
+goodbar controls                            # every control, its tier and its rationale
 goodbar tools --language rust               # the tool registry for one language
-goodbar gaps                                 # capabilities with no tool yet
+goodbar gaps                                # capabilities with no tool yet
 goodbar template --list                     # drop-in CI templates
 goodbar template github/ci-rust.yml --out .github/workflows/ci-rust.yml
 ```
@@ -57,7 +59,7 @@ Or by hand:
 
 ```bash
 curl -fsSL -o goodbar.tar.gz https://github.com/tweedge/goodbar/releases/download/v0.1.0/goodbar-x86_64-unknown-linux-musl.tar.gz
-curl -fsSL -o SHA256SUMS      https://github.com/tweedge/goodbar/releases/download/v0.1.0/SHA256SUMS
+curl -fsSL -o SHA256SUMS     https://github.com/tweedge/goodbar/releases/download/v0.1.0/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 tar -xzf goodbar.tar.gz goodbar
 ```
@@ -100,6 +102,23 @@ The action builds goodbar from the pinned commit, so no binary is downloaded:
 
 `templates/gitlab/goodbar.yml` is a job that downloads the release, verifies it against `SHA256SUMS`, and runs the audit on merge requests and the default branch. The scratch image has no shell, so a GitLab `script:` block installs the binary itself; run the image directly when you only need the audit.
 
+## Branch protection as a file
+
+goodbar ships a ruleset you can import instead of clicking through settings: `goodbar template github/ruleset.json`. It requires the `Audit the gates` check; add the names of your other required jobs to `required_status_checks` before importing.
+
+Settings > Rules > Rulesets > New ruleset > Import a ruleset > choose the file > Create.
+
+| Rule | Setting | Control it satisfies |
+|---|---|---|
+| `pull_request` | 1 approving review, stale reviews dismissed, code owner review required | `branch-protection`, `codeowners-gates` |
+| `required_status_checks` | the checks you list, accepted from GitHub Actions only (`integration_id` 15368); the template lists `Audit the gates` | `branch-protection` |
+| `deletion` | the default branch cannot be deleted | `branch-protection` |
+| `non_fast_forward` | no force pushes | `branch-protection` |
+
+There are no bypass actors: nobody, including repository administrators, can push to the default branch or merge without the checks. To get out of a jam, set the ruleset to Disabled for a moment rather than adding a bypass. goodbar verifies this: a ruleset with a bypass list, or without the force-push and deletion rules, fails `branch-protection`, as does classic protection that lets administrators bypass the rules.
+
+For a solo maintainer this has a consequence: GitHub does not let you approve your own pull request, so every change needs an approval from another account. If you would rather merge alone, set `required_approving_review_count` to 0 - goodbar will then report `branch-protection` as failing, which is the honest reading of the control.
+
 ## The loop
 
 The tool is half of a two-part system. The other half is an agent.
@@ -122,7 +141,7 @@ The tool is half of a two-part system. The other half is an agent.
   goodbar verify .   (in CI, forever)  ──▶  drift fails the build
 ```
 
-The committed audit is what makes the gates durable: if a later change weakens a check - permissions widen, a lint path narrows, a test directory stops being owned - `goodbar verify` turns it into a failing check.
+The committed audit is what makes the gates durable: if a later change weakens a check - permissions widen, a lint path narrows, a test directory stops being owned - `goodbar verify` turns it into a failing check. A control that can no longer be read is reported as unverified rather than as a regression.
 
 ## What is enforced
 
@@ -132,7 +151,7 @@ Six categories, 28 controls. **Required** controls are the bar; **recommended** 
 
 | Control | Tier | What it enforces | Why |
 |---|---|---|---|
-| `branch-protection` | required | Required status checks and at least one approving review on the default branch | Without it every other control is advisory. Agents have been observed disabling branch protection, and 71 of 263 merges (27%) at one company rested only on an approval an agent submitted through a human account (Manji, arXiv:2610.28683). |
+| `branch-protection` | required | Required status checks and at least one approving review on the default branch, no force pushes or deletion, and no bypass | Without it every other control is advisory. Agents have been observed disabling branch protection, and 71 of 263 merges (27%) at one company rested only on an approval an agent submitted through a human account (Manji, arXiv:2610.28683). |
 | `actions-pinned` | required | Every `uses:` resolves to a commit SHA | A mutable tag can be repointed at a compromised commit, which then runs with the workflow's token (Fares, Gamage, Baudry, arXiv:2601.14455). |
 | `least-privilege` | required | Explicit top-level `permissions:`, never `write-all`, no workflow-level write on pull-request workflows | A broad token turns any compromised step into a supply-chain event; confidential data disclosure remains prevalent in GitHub Actions workflows (Huang & Lin, ICPC 2025). |
 | `codeowners-gates` | required | CODEOWNERS covers CI configuration and tests | The static proxy for test integrity: an agent with access to unit tests may delete failing tests rather than fix the bug (Zhong et al., arXiv:2510.20270), and 32.67% of successful SWE-bench patches involve cheating or leakage (Aleithan et al., arXiv:2410.06992). |
@@ -251,6 +270,7 @@ templates/
   github/ci-shell.yml         shellcheck + bash -n + bats
   github/security.yml         zizmor + dependency-review + gitleaks + CodeQL
   github/goodbar.yml          run this audit as a required check
+  github/ruleset.json         branch ruleset to import (see below)
   gitlab/ci-*.yml             the same jobs as GitLab fragments
   gitlab/goodbar.yml          run this audit as a GitLab job
   CODEOWNERS                  protects the gates and the oracle

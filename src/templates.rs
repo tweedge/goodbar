@@ -24,6 +24,10 @@ pub const TEMPLATES: &[(&str, &str)] = &[
         include_str!("../templates/github/goodbar.yml"),
     ),
     (
+        "github/ruleset.json",
+        include_str!("../templates/github/ruleset.json"),
+    ),
+    (
         "github/security.yml",
         include_str!("../templates/github/security.yml"),
     ),

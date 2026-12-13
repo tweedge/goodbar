@@ -1,0 +1,407 @@
+//! goodbar - audit a repository's quality gates.
+//!
+//! Static by default: it reads configuration and files, executes nothing, and
+//! never modifies the repository it audits.
+
+mod baseline;
+mod checks;
+mod clock;
+mod controls;
+mod detect;
+mod grade;
+mod model;
+mod online;
+mod registry;
+mod report;
+mod templates;
+mod text;
+
+use model::{Checked, Context, Grade};
+use serde_json::Value;
+use std::fs;
+use std::io::Write;
+use std::path::Path;
+
+const USAGE: &str = "\
+goodbar - static audit of a repository's quality gates
+
+USAGE:
+    goodbar <command> [path] [options]
+
+COMMANDS:
+    audit [path]     Audit a repository and print the report (default path: .)
+    verify [path]    Compare a fresh audit with the committed .goodbar/audit.json
+    controls         List every control with its tier and rationale
+    tools            List the tools an agent can wire in
+    gaps             List capabilities no tool provides yet
+    template [name]  Print a shipped template (see --list)
+
+AUDIT OPTIONS:
+    --online                 Also read repository settings via the GitHub CLI
+    --baseline <file>        Use this baseline file instead of .goodbar/baseline.toml
+    --json                   Print JSON instead of Markdown
+    --write                  Write the audit to .goodbar/audit.json
+    --out <file>             Write the report to a file as well as stdout
+    --fail-under <A-F>       Exit 1 when the grade is below this letter
+    --github-output <file>   Append grade=, at_bar= and report= to a GitHub Actions output file
+
+VERIFY OPTIONS:
+    --online, --baseline <file>
+
+LIST OPTIONS:
+    --json, --language <lang>
+
+TEMPLATE OPTIONS:
+    --list, --out <file>
+
+EXIT CODES:
+    0 success, 1 gate not met (grade below --fail-under, or audit drift), 2 usage error";
+
+const VALUED_FLAGS: &[&str] = &[
+    "--baseline",
+    "--out",
+    "--fail-under",
+    "--github-output",
+    "--language",
+];
+
+struct Cli {
+    positional: Vec<String>,
+    flags: Vec<(String, Option<String>)>,
+}
+
+impl Cli {
+    fn parse(args: &[String], allowed: &[&str]) -> Result<Self, String> {
+        let mut positional = Vec::new();
+        let mut flags = Vec::new();
+        let mut iter = args.iter();
+        while let Some(arg) = iter.next() {
+            if !arg.starts_with("--") {
+                positional.push(arg.clone());
+                continue;
+            }
+            let (name, inline) = match arg.split_once('=') {
+                Some((name, value)) => (name.to_string(), Some(value.to_string())),
+                None => (arg.clone(), None),
+            };
+            if !allowed.contains(&name.as_str()) {
+                return Err(format!("unknown option: {name}"));
+            }
+            let value = match (VALUED_FLAGS.contains(&name.as_str()), inline) {
+                (_, Some(value)) => Some(value),
+                (true, None) => Some(
+                    iter.next()
+                        .cloned()
+                        .ok_or_else(|| format!("{name} needs a value"))?,
+                ),
+                (false, None) => None,
+            };
+            flags.push((name, value));
+        }
+        Ok(Cli { positional, flags })
+    }
+
+    fn has(&self, name: &str) -> bool {
+        self.flags.iter().any(|(n, _)| n == name)
+    }
+
+    fn value(&self, name: &str) -> Option<&str> {
+        self.flags
+            .iter()
+            .find(|(n, _)| n == name)
+            .and_then(|(_, v)| v.as_deref())
+    }
+}
+
+fn main() {
+    std::process::exit(run(std::env::args().skip(1).collect()));
+}
+
+fn run(args: Vec<String>) -> i32 {
+    let Some(command) = args.first() else {
+        eprintln!("{USAGE}");
+        return 2;
+    };
+    match command.as_str() {
+        "-h" | "--help" | "help" => {
+            println!("{USAGE}");
+            0
+        }
+        "-V" | "--version" => {
+            println!("goodbar {}", env!("CARGO_PKG_VERSION"));
+            0
+        }
+        "audit" => audit(&args[1..]),
+        "verify" => verify(&args[1..]),
+        "controls" => list_controls(&args[1..]),
+        "tools" => list_tools(&args[1..], false),
+        "gaps" => list_tools(&args[1..], true),
+        "template" => template(&args[1..]),
+        other => {
+            eprintln!("unknown command: {other}\n\n{USAGE}");
+            2
+        }
+    }
+}
+
+fn usage_error(message: &str) -> i32 {
+    eprintln!("{message}\n\n{USAGE}");
+    2
+}
+
+/// Build the context and run every control.
+fn analyse(root: &Path, baseline: Option<&str>, online: bool) -> (Context, Vec<Checked>, Grade) {
+    let mut ctx = detect::build_context(root);
+    ctx.baseline = grade::load_baseline(&ctx.root, baseline);
+    if online {
+        ctx.online = online::collect(&ctx);
+    }
+    let checked = grade::run_checks(&ctx);
+    let grade = grade::grade(&checked);
+    (ctx, checked, grade)
+}
+
+fn at_least(letter: &str, threshold: &str) -> bool {
+    let rank = |l: &str| "FDCBA".find(l).map_or(0, |i| i + 1);
+    rank(letter) >= rank(threshold)
+}
+
+fn audit(args: &[String]) -> i32 {
+    let allowed = [
+        "--online",
+        "--baseline",
+        "--json",
+        "--write",
+        "--out",
+        "--fail-under",
+        "--github-output",
+    ];
+    let cli = match Cli::parse(args, &allowed) {
+        Ok(cli) => cli,
+        Err(message) => return usage_error(&message),
+    };
+    let root = Path::new(cli.positional.first().map_or(".", String::as_str));
+    if !root.is_dir() {
+        return usage_error(&format!("not a directory: {}", root.display()));
+    }
+
+    let (ctx, checked, grade) = analyse(root, cli.value("--baseline"), cli.has("--online"));
+    let json = report::audit_json(&ctx, &checked, &grade, &clock::now_iso());
+    let text = if cli.has("--json") {
+        format!("{}\n", json)
+    } else {
+        report::render_markdown(&ctx, &checked, &grade)
+    };
+    print!("{text}");
+
+    if let Some(out) = cli.value("--out") {
+        if let Err(error) = fs::write(out, &text) {
+            eprintln!("could not write {out}: {error}");
+            return 2;
+        }
+    }
+    if cli.has("--write") {
+        let dir = ctx.root.join(".goodbar");
+        if let Err(error) = fs::create_dir_all(&dir)
+            .and_then(|_| fs::write(dir.join("audit.json"), format!("{json:#}\n")))
+        {
+            eprintln!("could not write .goodbar/audit.json: {error}");
+            return 2;
+        }
+    }
+    if let Some(path) = cli.value("--github-output") {
+        let report_path = cli.value("--out").unwrap_or("-");
+        let lines = format!(
+            "grade={}\nat_bar={}\nreport={report_path}\n",
+            grade.letter, grade.at_bar
+        );
+        if let Err(error) = fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .and_then(|mut f| f.write_all(lines.as_bytes()))
+        {
+            eprintln!("could not write {path}: {error}");
+            return 2;
+        }
+    }
+    if let Some(threshold) = cli.value("--fail-under") {
+        if !at_least(grade.letter, threshold) {
+            return 1;
+        }
+    }
+    0
+}
+
+fn committed_status(audit: &Value, control_id: &str) -> Option<String> {
+    audit
+        .get("controls")?
+        .as_array()?
+        .iter()
+        .find(|c| c.get("id").and_then(Value::as_str) == Some(control_id))?
+        .get("status")?
+        .as_str()
+        .map(str::to_string)
+}
+
+fn verify(args: &[String]) -> i32 {
+    let cli = match Cli::parse(args, &["--online", "--baseline"]) {
+        Ok(cli) => cli,
+        Err(message) => return usage_error(&message),
+    };
+    let root = Path::new(cli.positional.first().map_or(".", String::as_str));
+    if !root.is_dir() {
+        return usage_error(&format!("not a directory: {}", root.display()));
+    }
+
+    let (ctx, checked, grade) = analyse(root, cli.value("--baseline"), cli.has("--online"));
+    let Some(committed) = text::read_text(&ctx.root.join(".goodbar/audit.json")) else {
+        println!("No committed audit at .goodbar/audit.json; run `goodbar audit . --write`.");
+        return 1;
+    };
+    let Ok(committed) = serde_json::from_str::<Value>(&committed) else {
+        println!(".goodbar/audit.json is not valid JSON; run `goodbar audit . --write`.");
+        return 1;
+    };
+
+    let (mut regressed, mut improved, mut added) = (Vec::new(), Vec::new(), Vec::new());
+    for (_, result, _) in &checked {
+        match committed_status(&committed, result.control_id) {
+            Some(old) if old == result.status => {}
+            Some(old) if old == "fail" && result.status == "pass" => {
+                improved.push(result.control_id)
+            }
+            Some(_) => regressed.push(result.control_id),
+            None => added.push(result.control_id),
+        }
+    }
+
+    println!("# goodbar verify: {}\n", ctx.name);
+    println!(
+        "Committed grade: {}",
+        committed
+            .get("grade")
+            .and_then(|g| g.get("letter"))
+            .and_then(Value::as_str)
+            .unwrap_or("?")
+    );
+    println!("Current grade:   {}\n", grade.letter);
+    for (label, ids) in [
+        ("Regressed", &regressed),
+        ("Improved", &improved),
+        ("New since the committed audit", &added),
+    ] {
+        if !ids.is_empty() {
+            println!("{label}: {}", ids.join(", "));
+        }
+    }
+    if regressed.is_empty() {
+        println!("\nNo regressions against the committed audit.");
+        0
+    } else {
+        println!("\nGates regressed. Run `goodbar audit .` for details.");
+        1
+    }
+}
+
+fn list_controls(args: &[String]) -> i32 {
+    let cli = match Cli::parse(args, &["--json"]) {
+        Ok(cli) => cli,
+        Err(message) => return usage_error(&message),
+    };
+    if cli.has("--json") {
+        let docs: Vec<Value> = controls::CONTROLS.iter().map(report::control_doc).collect();
+        println!("{}", serde_json::json!({ "controls": docs }));
+        return 0;
+    }
+    for control in controls::CONTROLS {
+        println!("{:26} {:12} {}", control.id, control.tier, control.title);
+    }
+    0
+}
+
+fn list_tools(args: &[String], gaps_only: bool) -> i32 {
+    let cli = match Cli::parse(args, &["--json", "--language"]) {
+        Ok(cli) => cli,
+        Err(message) => return usage_error(&message),
+    };
+    let language = cli.value("--language");
+    let tools: Vec<&registry::Tool> = if gaps_only {
+        registry::TOOLS
+            .iter()
+            .filter(|t| {
+                t.gap
+                    && language.map_or(true, |l| {
+                        t.languages.contains(&"*") || t.languages.contains(&l)
+                    })
+            })
+            .collect()
+    } else {
+        registry::tools_for_language(language)
+    };
+
+    if cli.has("--json") {
+        let docs: Vec<Value> = tools.iter().map(|t| report::tool_doc(t)).collect();
+        println!("{}", serde_json::json!({ "tools": docs }));
+        return 0;
+    }
+    for tool in tools {
+        println!(
+            "{} - {} [{}; {}]",
+            tool.id,
+            tool.title,
+            tool.kind,
+            tool.languages.join(", ")
+        );
+        println!("  what:    {}", tool.what);
+        println!("  why:     {}", tool.why);
+        println!("  install: {}    invoke: {}", tool.install, tool.invoke);
+        if let Some(note) = tool.gap_note {
+            println!("  gap:     {note}");
+        }
+    }
+    0
+}
+
+fn template(args: &[String]) -> i32 {
+    let cli = match Cli::parse(args, &["--list", "--out"]) {
+        Ok(cli) => cli,
+        Err(message) => return usage_error(&message),
+    };
+    if cli.has("--list") || cli.positional.is_empty() {
+        if cli.positional.is_empty() && !cli.has("--list") {
+            return usage_error("template name required (try --list)");
+        }
+        for (name, _) in templates::TEMPLATES {
+            println!("{name}");
+        }
+        return 0;
+    }
+    let name = &cli.positional[0];
+    let Some(content) = templates::find(name) else {
+        let ambiguous = templates::TEMPLATES
+            .iter()
+            .filter(|(n, _)| n.ends_with(name.as_str()))
+            .count()
+            > 1;
+        if ambiguous {
+            eprintln!("ambiguous template name: {name} (try --list)");
+        } else {
+            eprintln!("unknown template: {name} (try --list)");
+        }
+        return 2;
+    };
+    match cli.value("--out") {
+        Some(out) => match fs::write(out, content) {
+            Ok(()) => {
+                println!("wrote {out}");
+                0
+            }
+            Err(error) => usage_error(&format!("could not write {out}: {error}")),
+        },
+        None => {
+            print!("{content}");
+            0
+        }
+    }
+}

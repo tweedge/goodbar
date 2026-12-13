@@ -15,7 +15,7 @@ Verified 2026-12-13. Every source below was confirmed by a successful Crossref/O
 | **The impact of fault type on the relationship between code coverage and fault detection** — Schwartz et al., AST 2016, DOI 10.1145/2896921.2896926 | Across 26 fault types, detection ranged 0%–87.5% per type; some fault classes are consistently under-detected. A single coverage number is not uniformly meaningful. |
 | **Achieving software quality with testing coverage measures** — Horgan et al., IEEE Computer 1994, DOI 10.1109/2.312032 | The ATAC dataflow-coverage origin story: coverage as a *diagnostic* that reveals structure. Weak evidence; this is where "coverage = quality" came from. |
 
-**Design consequence.** Do not gate on a coverage threshold. Use coverage as a *floor check for untested new code* (a diff that adds executable code with zero coverage is suspicious regardless of the absolute number) and never as a quality claim. Our own measurement agrees: `workers-email-archiver` has 100% coverage on all four metrics and still has an unverified invariant (see [evidence.md](../evidence.md#d-test-effectiveness-coverage-is-not-evidence)).
+**Design consequence.** Do not gate on a coverage threshold. Use coverage as a *floor check for untested new code* (a diff that adds executable code with zero coverage is suspicious regardless of the absolute number) and never as a quality claim.
 
 ## 2. What *does* predict effectiveness
 
@@ -142,7 +142,7 @@ An agent that "fixes" a failing test is running a generate-and-validate repair l
 
 ## 12. Gaps worth closing
 
-1. **No mutation testing for Shell/Bash or Dockerfile** — and Shell + CI YAML are 27% of the review findings in our own dataset. This is the single largest mismatch between where defects are found and where adequacy tooling exists.
+1. **No mutation testing for Shell/Bash or Dockerfile** — this is the single largest mismatch between where defects are found and where adequacy tooling exists.
 2. **No cross-language weak-test detector.** Zhang & Mesbah's result (assertion count predicts effectiveness) is 11 years old and there is still no mature, language-agnostic tool that flags assertion-free, tautological, or cannot-fail tests. `pytest-smell` is the only Python option and is immature; nothing exists for JS/TS, Go, Rust, C, or Shell.
 3. **Test-smell detection is mature only for Java** (tsDetect), and even there it misclassifies >70% on generated tests.
 4. **No open, academic-grade gate for LLM-authored test quality.** The build/pass/coverage-gain filter is a published pattern (Alshahwan 2024) but the assertion-strength and mutation-score variants exist only as vendor features or bespoke scripts.

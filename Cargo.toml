@@ -1,0 +1,26 @@
+[package]
+name = "goodbar"
+version = "0.1.0"
+edition = "2021"
+description = "Static audit of a repository's quality gates, for use inside a software factory"
+license = "MIT"
+repository = "https://github.com/tweedge/goodbar"
+rust-version = "1.74"
+
+[[bin]]
+name = "goodbar"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints.clippy]
+all = "warn"
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1

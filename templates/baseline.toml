@@ -1,0 +1,34 @@
+# goodbar baseline
+#
+# The standard is adjustable: this file moves a control between tiers, turns it
+# off, or waives it with a reason and an expiry. Place it at
+# `.goodbar/baseline.toml` in the audited repository, or pass --baseline.
+#
+# Tiers:
+#   required     - the minimum bar. Below this, the repo has no real gate.
+#   recommended  - above the bar. Worth wiring, not required to pass.
+#   advisory     - reported, never graded.
+#   off          - not reported at all.
+#
+# Every override should carry a reason. A waiver without an expiry is a
+# permanent hole in the bar; prefer an expiry so it comes back for review.
+#
+# Example:
+#
+#   [meta]
+#   name = "my-baseline"
+#
+#   [overrides."mutation-testing"]
+#   tier = "off"
+#   reason = "no test suite yet; revisit when tests exist"
+#   expires = "2027-03-01"
+#
+#   [overrides."lint-in-ci"]
+#   tier = "recommended"
+#   reason = "linting is run locally via pre-commit for now"
+#
+# Controls you can reference are listed by `goodbar controls`.
+
+[meta]
+name = "default"
+description = "The default minimum bar. No overrides."

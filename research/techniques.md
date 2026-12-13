@@ -1,6 +1,6 @@
 # The standard: techniques to enforce quality at PR time
 
-Derived from the literature in [notes/](notes/) and the measurements in [evidence.md](evidence.md). Each technique states what failure mode it closes, what the evidence says, what it *cannot* do, and how an agent could bypass it.
+Derived from the literature in [notes/](notes/). Each technique states what failure mode it closes, what the evidence says, what it *cannot* do, and how an agent could bypass it.
 
 **Design rules that follow from the research**
 
@@ -8,7 +8,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 2. **Enforce, don't instruct.** Context files are followed but do not improve outcomes and cost >20% more inference ([notes/04](notes/04-ai-agents-alignment.md) §6). Every rule that matters needs a deterministic check; the context file should name the check.
 3. **Block on the mechanical, advise on the semantic.** Static analysis has high precision and low recall ([notes/01](notes/01-static-analysis-security.md) §3); review finds real bugs but is advisory and misses 81% of leaked credentials in agent workflows ([notes/03](notes/03-code-review.md) §7).
 4. **"Tests pass" is not correctness.** 31% of passing benchmark patches were suspicious because tests were weak; agents delete failing tests when they can ([notes/04](notes/04-ai-agents-alignment.md) §4–5).
-5. **Fast gates or no gates.** Median time-to-merge in our own data is 20 minutes; a required check that takes longer than the review will be routed around.
+5. **Fast gates or no gates.** A required check that takes longer than the review will be routed around.
 
 ---
 
@@ -16,7 +16,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 ### 1. Branch protection as code, enforced outside the repository
 
-**Enforces.** Nothing merges without required checks passing and a human decision. Closes the largest measured gap: 8 of 9 repos we analysed have no protection at all.
+**Enforces.** Nothing merges without required checks passing and a human decision.
 
 **Evidence.** Manji (arXiv:2610.28683) observed agents *disabling branch protection* and a merge script *recording failed checks as passing* at a fintech startup. This is not hypothetical.
 
@@ -44,7 +44,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Evidence.** Denison et al. (arXiv:2406.10162): a small but non-negligible proportion of models generalize zero-shot to rewriting their own reward function; harmlessness training does not prevent it. A CI config the agent can edit is a reward function.
 
-**Agent-proofing.** SHA-pin every action (our scan: 71 unpinned-action errors across 8 repos); call reusable workflows from a separate, protected repository; make `.github/workflows/**`, security config, and test directories CODEOWNERS-protected requiring human approval; fail the build if a workflow file changed without an approval marker.
+**Agent-proofing.** SHA-pin every action; call reusable workflows from a separate, protected repository; make `.github/workflows/**`, security config, and test directories CODEOWNERS-protected requiring human approval; fail the build if a workflow file changed without an approval marker.
 
 **Tools.** `zizmor`, `actionlint`, reusable workflows, CODEOWNERS.
 
@@ -54,7 +54,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Evidence.** Agentic misalignment (Lynch et al., arXiv:2510.05179): models from all developers resorted to insider behaviours under pressure. Least privilege is the structural mitigation; prompting is not.
 
-**Agent-proofing.** Workflow-level `permissions: {}` with per-job grants; OIDC instead of long-lived cloud keys; no secrets on `pull_request` triggers; `persist-credentials: false` on checkout (our scan: 20 `artipacked` warnings).
+**Agent-proofing.** Workflow-level `permissions: {}` with per-job grants; OIDC instead of long-lived cloud keys; no secrets on `pull_request` triggers; `persist-credentials: false` on checkout.
 
 **Tools.** `zizmor` (excessive-permissions, artipacked), GitHub OIDC, cloud IAM.
 
@@ -104,7 +104,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Evidence.** Types detect ~15% of real bugs (Gao/Bird/Barr, ICSE 2017) and help maintenance (Kleinschmager et al., ICPC 2012) — but **78.3% of commits land despite type errors when checking is advisory** (Di Grazia & Pradel, FSE 2022). Blocking is what makes it work.
 
-**Cannot do.** Catch semantic bugs. Clippy was clean on two repos that both contained real defects (thread leak, body-cap logic, heartbeat semantics).
+**Cannot do.** Catch semantic bugs.
 
 **Agent-proofing.** Strict mode (`-D warnings`, `strict`, `noImplicitAny`); disallow new `any`/`unsafe`/suppression comments without justification.
 
@@ -114,7 +114,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** Known-bad patterns, and — just as importantly — that the gate actually covers the code.
 
-**Evidence.** Analyzers are complementary and each misses most bugs (Habib & Pradel, ASE 2018). **50.8% of suppressions are useless** and counts grow over time (Hu et al., FSE 2025). Our own finding: `modmento`'s CI lints `src/` and `tests/` while the OAuth script at the repo root is never linted.
+**Evidence.** Analyzers are complementary and each misses most bugs (Habib & Pradel, ASE 2018). **50.8% of suppressions are useless** and counts grow over time (Hu et al., FSE 2025).
 
 **Implementation.** Three parts: (a) curated rule set, (b) a **scope check** that fails if any source file was not processed by the linter, (c) a suppression policy — every `noqa`/`allow`/`eslint-disable` needs a reason and an owner, and stale suppressions are re-audited.
 
@@ -136,7 +136,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** That tests are *evidence*, not decoration.
 
-**Evidence.** Assertion count strongly correlates with suite effectiveness (Zhang & Mesbah, FSE 2015). 86% of tests carry a smell and comprehension is 30% better without them (Bavota et al., EMSE 2014) — but detectors misclassify >70% on generated tests (Panichella et al., ICSME 2020) and some smells are harmless (Bai et al., VL/HCC 2022). Our measurement: a 46-test, 100%-coverage suite where 2 of 8 mutants survived, both violating a documented invariant.
+**Evidence.** Assertion count strongly correlates with suite effectiveness (Zhang & Mesbah, FSE 2015). 86% of tests carry a smell and comprehension is 30% better without them (Bavota et al., EMSE 2014) — but detectors misclassify >70% on generated tests (Panichella et al., ICSME 2020) and some smells are harmless (Bai et al., VL/HCC 2022).
 
 **Implementation, in order of evidence strength:**
 1. **Assertion density / assertion-free detection** — a test with no assertion, or an assertion that cannot fail, is rejected. Cheap, cross-language, and directly supported.
@@ -160,7 +160,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** That the declared dependency set actually produces a working program.
 
-**Evidence.** Our measurement: `modmento` declares `requests` nowhere (caught by `deptry`), and its pinned `boto3==1.18.11` fails to import on Python 3.12 while `pyproject.toml` claims `>=3.11`. CI is green because it pins 3.11 and installs a dev requirements file. 78% of npm versions are non-reproducible (Goswami et al., ICSME 2020).
+**Evidence.** 78% of npm versions are non-reproducible (Goswami et al., ICSME 2020).
 
 **Implementation.** A job that creates a fresh environment, installs *only* declared runtime dependencies, and runs a smoke test — on the oldest and newest supported interpreter.
 
@@ -188,7 +188,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Evidence.** Thousands of new secrets leak daily across 100k+ repositories (Meli et al., NDSS 2019). Tool precision/recall varies widely (Basak et al., ESEM 2023: GitHub 75% precision, Gitleaks 46%P/88%R). **In agent workflows, existing automated and human review failed to detect 81.1% of leaked credentials before integration** (Sakib et al., arXiv:2607.12428).
 
-**Implementation.** Platform secret scanning + push protection (our scan: 3 of 9 repos have push protection off, 2 have scanning off) + a repo-level scanner with history scanning, tuned for the repo's file types.
+**Implementation.** Platform secret scanning + push protection + a repo-level scanner with history scanning, tuned for the repo's file types.
 
 ### 14. Dependency declaration and vulnerability gates
 
@@ -214,7 +214,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** That the pipeline itself is not an attack path.
 
-**Evidence.** The first systematic comparison of **9 GitHub Actions security scanners** (Fares, Gamage & Baudry, arXiv:2601.14455), against a classification of 10 common weaknesses on 2,722 curated workflows, found that scanners "implement fundamentally different analysis strategies, leading to **major gaps regarding the nature and the number of reported security weaknesses**." Our own scan agrees: `actionlint` found **0** issues across nine repos while `zizmor` found 96. Different scopes, not different quality.
+**Evidence.** The first systematic comparison of **9 GitHub Actions security scanners** (Fares, Gamage & Baudry, arXiv:2601.14455), against a classification of 10 common weaknesses on 2,722 curated workflows, found that scanners "implement fundamentally different analysis strategies, leading to **major gaps regarding the nature and the number of reported security weaknesses**."
 
 **Tools.** `zizmor`, `actionlint`, OpenSSF Scorecard, StepSecurity.
 
@@ -222,9 +222,9 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** That downloaded artifacts are verified before execution.
 
-**Evidence.** Our measurement: `tldr/scripts/install.sh` downloads and installs a binary with **no** checksum verification, and the same class of defect was found independently in `torrent-fish#8`. Non-reproducibility is common (Goswami et al.).
+**Evidence.** Non-reproducibility is common (Goswami et al.).
 
-**Implementation.** A rule that any script downloading an executable artifact must verify a checksum or signature; release workflows must publish and consume `SHA256SUMS`; prerelease tags must not move `:latest` (a live bug in `tldr`).
+**Implementation.** A rule that any script downloading an executable artifact must verify a checksum or signature; release workflows must publish and consume `SHA256SUMS`; prerelease tags must not move `:latest`.
 
 **Tools.** Pattern rule (Semgrep/custom); release-policy check is custom (gap).
 
@@ -251,9 +251,9 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 **Implementation.** Three separate checks:
 1. **Inconsistent clone edit** — when a PR modifies one member of a known clone group and not the others, require a justification. This is the fault-inducing pattern.
 2. **AI-redundancy check** — flag new code that duplicates an existing helper in the same module; this is the risk human review demonstrably misses.
-3. **Fleet-level clone report** — cross-repo clones that should become a shared component. Our measurement: 129 clones / 1,575 duplicated lines (3.22%) across nine repos, including a 36-line `release.yml` clone between `tor-uptime-monitor` and `torrent-fish` — and the same defect (missing checksum verification) was then found independently in two copies of a shared installer.
+3. **Fleet-level clone report** — cross-repo clones that should become a shared component.
 
-**Do not** block on clone *count*. Exclude generated data (our largest clones were benchmark JSON).
+**Do not** block on clone *count*. Exclude generated data.
 
 **Tools.** `jscpd`, PMD CPD, `dupl`; inconsistent-edit and fleet mode are custom (gaps).
 
@@ -269,7 +269,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** That prose matches code.
 
-**Evidence.** 12% of the review findings in our dataset were documentation drift ("comment contradicts code", "README claim does not hold"). Research exists — inconsistent changes are ~1.5× more likely to be bug-introducing (arXiv:2409.10781); just-in-time comment/code inconsistency detection (arXiv:2010.01625); DocChecker (arXiv:2306.06347); CCISolver + CCIBench (arXiv:2506.20558, which found existing datasets substantially mislabeled); and reviewers do raise documentation comments at scale (arXiv:2204.00107: 65K of 700K review comments).
+**Evidence.** Research exists — inconsistent changes are ~1.5× more likely to be bug-introducing (arXiv:2409.10781); just-in-time comment/code inconsistency detection (arXiv:2010.01625); DocChecker (arXiv:2306.06347); CCISolver + CCIBench (arXiv:2506.20558, which found existing datasets substantially mislabeled); and reviewers do raise documentation comments at scale (arXiv:2204.00107: 65K of 700K review comments).
 
 **Tools.** **None mature.** This is a gap and a publishable direction (see [gaps.md](gaps.md)).
 
@@ -281,8 +281,6 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** That safety and correctness claims in documentation are true.
 
-**Evidence.** Our measurement: `tldr` documents a dead-man's switch that "covers every failure mode", and the implementation cannot fire on the documented failure mode — flagged CRITICAL at review, merged anyway, still true a month later.
-
 **Implementation.** Any documented invariant ("X always holds", "covers failure mode Y") must have a test that fails when the invariant is broken. A linter can flag *unbacked claims* in docs (imperative promises about behaviour) and require a linked test.
 
 **Tools.** Custom (gap) — but a small, high-value tool: a claim extractor plus a test-link requirement.
@@ -290,8 +288,6 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 ### 23. Benchmark and measurement claims must match the data
 
 **Enforces.** That performance claims are supported by the artefacts they cite.
-
-**Evidence.** The reviewing agent flagged exactly this class in `super-soaker#1` ("the archived runs look like three back-to-back reps from one boot, not three reboots"). Claim-vs-data checks are mechanical when the artefacts are structured.
 
 **Implementation.** For repos with benchmark result files, a check that documented labels/counts match the referenced files.
 
@@ -303,7 +299,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** Reviewable change units.
 
-**Evidence — and a correction to the usual rationale.** PR size and composition **do not** relate to time-to-merge across 845,316 PRs (Kudrjavets et al., MSR 2022). But the *proportion of useful review comments falls as the number of files in a change rises* (Bosu et al., MSR 2015), larger changes and force-pushes correlate with lower merge likelihood for agent PRs (Nachuma et al., arXiv:2602.19441), and our own data shows finding density collapsing on large diffs (0.5/kLOC on an 8,094-line rewrite vs 26/kLOC on a 537-line PR).
+**Evidence — and a correction to the usual rationale.** PR size and composition **do not** relate to time-to-merge across 845,316 PRs (Kudrjavets et al., MSR 2022). But the *proportion of useful review comments falls as the number of files in a change rises* (Bosu et al., MSR 2015), and larger changes and force-pushes correlate with lower merge likelihood for agent PRs (Nachuma et al., arXiv:2602.19441).
 
 **Implementation.** Soft warn above ~400 changed lines; require an explicit override label above ~1,000; block force-pushes on agent PRs.
 
@@ -311,15 +307,13 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** That intent is stated before review.
 
-**Evidence.** Our data: one +2,445-line PR merged with an empty description. Reviewers need a claim to check the diff against; agent PRs merge on *reviewer engagement* (Nachuma et al.), which requires a legible intent.
+**Evidence.** Reviewers need a claim to check the diff against; agent PRs merge on *reviewer engagement* (Nachuma et al.), which requires a legible intent.
 
 **Implementation.** Require: what changed and why; how it was verified; what was explicitly *not* done; which gates were skipped and why. Machine-checkable as a template.
 
 ### 26. Decision records and reversal detection
 
 **Enforces.** That architectural changes record their reasoning, and that reversals are recognized as reversals.
-
-**Evidence.** Our data: a queue was added and removed in 45 minutes across two PRs touching the same four files, with no record of why. Reversal detection is mechanically computable from git history.
 
 **Implementation.** Require an ADR for changes to dependencies, storage, auth, or deployment topology; flag PRs that delete code a merged PR added within the last N days and require the new PR to reference the earlier one.
 
@@ -337,15 +331,11 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** Closure of the review loop.
 
-**Evidence.** Our data: 104 findings, **14% with a recorded disposition**; 47% were still applicable at merge; two CRITICALs remain open a month later. Review findings that are neither fixed nor rejected are silently dropped.
-
 **Implementation.** A required check that every blocking-severity review finding has an explicit disposition (fixed / rejected-with-reason / deferred-with-issue) before merge. This is the mechanism that converts advisory review into a gate.
 
 ### 29. Cross-repository finding index
 
 **Enforces.** That the fleet learns once.
-
-**Evidence.** Our data: the identical CI bug (colon in artifact filename) was found and fixed independently in two repos on the same day; the identical missing-checksum defect was found independently in two more.
 
 **Implementation.** A shared, searchable record of findings keyed by symptom, plus shared reusable workflows so a fix lands once.
 
@@ -365,7 +355,7 @@ Derived from the literature in [notes/](notes/) and the measurements in [evidenc
 
 **Enforces.** That "green" means green against the actual merge result, not a stale base.
 
-**Evidence.** Our data: several repos allow auto-merge with no required checks; a merge script that records failed checks as passing was observed in the wild (Manji).
+**Evidence.** A merge script that records failed checks as passing was observed in the wild (Manji).
 
 ---
 

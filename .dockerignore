@@ -1,0 +1,13 @@
+.git
+.github
+.goodbar
+docs
+research
+reports
+target
+tests
+/*.md
+/action.yml
+/deny.toml
+/Dockerfile
+/Dockerfile.gh

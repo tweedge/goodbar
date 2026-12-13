@@ -20,7 +20,6 @@ Verified 2026-12-13 (Crossref/OpenAlex/arXiv fetches). Findings are paraphrased 
 
 - **CI's measured effect is a trade, not a free win**: more releases, more rejections, longer time-to-accept. That is the price of the gate, and it should be stated explicitly rather than sold as pure acceleration.
 - **Build failure taxonomy matters for gate design**: testing failures dominate compilation failures, so the fast tier should be compilation + lint + fast tests, with the slow tier separate.
-- **Our own data matches**: median time-to-merge is 20 minutes; adding blocking checks that take longer will change that, and should be planned for.
 
 ## 2. Workflow configuration is a reliability surface
 
@@ -28,7 +27,7 @@ Verified 2026-12-13 (Crossref/OpenAlex/arXiv fetches). Findings are paraphrased 
 |---|---|
 | **On the GitHub Actions Language: Usage, Evolution, and Workflow Reliability** — Bardsiri, Decan, Mens, arXiv:2605.26825 | 260K workflows from 49K repositories, July 2019–August 2025; 197 language constructs mapped to 14 features; "only a small set of constructs and features are used very frequently", and "**larger and more complex workflows are associated with higher failure rates and more maintenance effort**"; identifies specific features linked to reliability and maintainability risk. |
 
-**Design consequence.** Workflow files deserve the same complexity discipline as source code — and in our data they are the single largest category of review findings (27%). Prefer small, composable reusable workflows over one large monolithic pipeline.
+**Design consequence.** Workflow files deserve the same complexity discipline as source code. Prefer small, composable reusable workflows over one large monolithic pipeline.
 
 ## 3. Workflow security scanners do not overlap enough to trust one
 
@@ -39,7 +38,6 @@ Verified 2026-12-13 (Crossref/OpenAlex/arXiv fetches). Findings are paraphrased 
 **Design consequences.**
 
 - Run at least two scanners (e.g. `zizmor` + `actionlint`, plus Scorecard for repo-level posture). No single scanner covers the weakness space.
-- Our own measurement agrees: `actionlint` found **0** issues across nine repos while `zizmor` found 96 (71 unpinned actions, 3 cache-poisoning, 2 excessive permissions, 20 credential-persistence warnings). Different scopes, not different quality.
 - Validate scanner findings against a manually confirmed baseline before making them blocking — the paper's accuracy dimension is exactly this.
 
 ## 4. Prompt injection is a CI and agent threat, not just a chatbot one
@@ -99,7 +97,6 @@ Covered in detail in [notes/01-static-analysis-security.md](01-static-analysis-s
 3. **A production-grade agent runtime-enforcement layer** — the research prototypes (AgentSpec, VIGIL, SEAgent) are the design; nothing ships in CI.
 4. **Multi-scanner workflow security with a confirmed baseline** — Fares et al. give the classification; a curated, versioned corpus of confirmed weaknesses would let teams validate a scanner before making it blocking.
 5. **Sandbox contract for coding agents** — what an agent may read, write, execute, and network-reach, expressed as a verifiable policy rather than tool-specific configuration.
-6. **Gate-scope verification** — our own finding: a gate that silently skips files is not a gate.
 
 ## Unverified leads (do not cite without checking)
 

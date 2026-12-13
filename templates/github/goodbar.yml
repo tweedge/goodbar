@@ -1,0 +1,51 @@
+name: goodbar
+
+# Runs goodbar on every pull request and on main. The audit is static: it reads
+# the repository, executes nothing, and never writes to it (except --write).
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    name: Audit the gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      # Install the released binary and verify its checksum before running it.
+      # Pin GOODBAR_VERSION to the release you trust; `latest` is a moving tag.
+      - name: Install goodbar
+        env:
+          GOODBAR_VERSION: v0.1.0
+        run: |
+          set -euo pipefail
+          base="https://github.com/tweedge/goodbar/releases/download/${GOODBAR_VERSION}"
+          curl -fsSL "${base}/goodbar-x86_64-unknown-linux-musl.tar.gz" -o goodbar.tar.gz
+          curl -fsSL "${base}/SHA256SUMS" -o SHA256SUMS
+          sha256sum --check --ignore-missing SHA256SUMS
+          tar -xzf goodbar.tar.gz goodbar
+          sudo install -m 0755 goodbar /usr/local/bin/goodbar
+
+      # --online reads branch protection and secret scanning through the
+      # GitHub CLI; without it those controls are reported as unknown.
+      - name: Audit
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: goodbar audit . --online --fail-under B
+
+      - name: Verify the committed audit has not drifted
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: goodbar verify . --online

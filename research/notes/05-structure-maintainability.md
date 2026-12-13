@@ -48,7 +48,6 @@ This means structural gates should be **advisory with a ratchet** (do not make i
 - **Do not gate on clone count.** The best evidence says clones are not defect-prone (Rahman et al.) and that many are short-lived (Kim et al.).
 - **Do gate on *inconsistent* clone edits** (Juergens et al.): when a PR modifies one copy of a known clone group and not the others, that is the fault-inducing pattern. This is mechanically detectable.
 - **Do gate on AI redundancy specifically.** Huang et al. is the most on-point finding in this file: agents produce more redundancy *and* reviewers do not flag it. Human review will not catch this; an automated duplicate/redundancy check is the only control.
-- Fleet-level duplication still matters for a different reason: our own data shows the same defect being found independently in two copies of a shared installer.
 
 ## 4. Naming, comments, logging, error handling
 
@@ -67,7 +66,7 @@ This means structural gates should be **advisory with a ratchet** (do not make i
 
 - **Naming lint is a weak proxy** — it correlates with static-analysis findings, not confirmed defects, and abbreviations are often fine. Keep it advisory.
 - **Logging density is a risk *indicator*, not a defect** — do not cap logging; Shang et al. explicitly warn that removing logs is the wrong response.
-- **Comment staleness is empirically common** (Wen et al.) and is 12% of the review findings in our own dataset — but no mature tool exists.
+- **Comment staleness is empirically common** (Wen et al.) — but no mature tool exists.
 - **Coding standards need rule-level evidence.** Boogerd & Moonen is the strongest argument against blanket style enforcement: some rules may increase faults. Enforce formatters (zero-cost, no semantic risk) and a small set of rules with known defect classes; treat the rest as style.
 - **`unsafe` auditing, not banning** (Astrauskas et al.), plus the transitive caveat from Evans et al. (ICSE 2020, in [notes/01](01-static-analysis-security.md)).
 
@@ -102,7 +101,7 @@ This means structural gates should be **advisory with a ratchet** (do not make i
 
 ## 8. Gaps worth closing
 
-1. **Comment/documentation staleness detection** — empirically common (Wen 2019), 12% of our review findings, and **no mature tool in any language**. Research prototypes exist (FreshDoc, DocChecker, CCISolver); nothing CI-ready.
+1. **Comment/documentation staleness detection** — empirically common (Wen 2019), and **no mature tool in any language**. Research prototypes exist (FreshDoc, DocChecker, CCISolver); nothing CI-ready.
 2. **Inconsistent-clone-edit detection** — the one duplication signal with direct fault evidence (Juergens 2009), and no tool surfaces it at PR time.
 3. **AI-redundancy detection** — the most on-point risk for agent PRs (Huang 2026) with no mature tool.
 4. **Architecture conformance for C and Shell** — absent.

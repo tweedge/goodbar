@@ -1,0 +1,72 @@
+name: goodbar
+description: Audit a repository's quality gates with goodbar - static, executes nothing
+author: tweedge
+
+branding:
+  icon: check-square
+  color: green
+
+inputs:
+  path:
+    description: Repository path to audit
+    default: .
+  fail-under:
+    description: Minimum grade (A-F). The step fails when the grade is below it.
+    default: B
+  online:
+    description: Read branch protection and secret scanning through the GitHub CLI ("true" to enable)
+    default: "false"
+  baseline:
+    description: Baseline file to use instead of .goodbar/baseline.toml
+    default: ""
+  report:
+    description: Write the Markdown report to this file
+    default: ""
+  write:
+    description: Write the audit record to .goodbar/audit.json ("true" to enable)
+    default: "false"
+
+outputs:
+  grade:
+    description: The grade letter
+    value: ${{ steps.audit.outputs.grade }}
+  at_bar:
+    description: '"true" when the grade is A or B'
+    value: ${{ steps.audit.outputs.at_bar }}
+  report:
+    description: Path of the written report, or "-" when none was written
+    value: ${{ steps.audit.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    # The tool is built from the pinned commit: no binary is downloaded.
+    - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+    - name: Build goodbar
+      shell: bash
+      run: |
+        set -euo pipefail
+        cargo install --locked --path "$GITHUB_ACTION_PATH" --root "$RUNNER_TEMP/goodbar"
+        echo "$RUNNER_TEMP/goodbar/bin" >> "$GITHUB_PATH"
+
+    - name: Audit
+      id: audit
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_UNDER: ${{ inputs.fail-under }}
+        INPUT_ONLINE: ${{ inputs.online }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_REPORT: ${{ inputs.report }}
+        INPUT_WRITE: ${{ inputs.write }}
+      run: |
+        set -euo pipefail
+        export PATH="$RUNNER_TEMP/goodbar/bin:$PATH"
+        args=("$INPUT_PATH" --fail-under "$INPUT_FAIL_UNDER" --github-output "$GITHUB_OUTPUT")
+        [ "$INPUT_ONLINE" = "true" ] && args+=(--online)
+        [ -n "$INPUT_BASELINE" ] && args+=(--baseline "$INPUT_BASELINE")
+        [ -n "$INPUT_REPORT" ] && args+=(--out "$INPUT_REPORT")
+        [ "$INPUT_WRITE" = "true" ] && args+=(--write)
+        goodbar audit "${args[@]}"

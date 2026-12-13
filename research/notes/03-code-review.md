@@ -74,7 +74,7 @@ Verified 2026-12-13 (Crossref/OpenAlex/arXiv/publisher fetches). Findings are pa
 **Design consequences.**
 
 - **Expect LLM review to add latency, not remove it.** 73.8% of comments get resolved (good) while closure time rises (bad). Plan for the extra round.
-- **Make review comments actionable**: an inline suggestion is the strongest predictor of resolution; long prose is the weakest (Cynthia et al.). Our own data agrees — the reviewer's findings that got fixed were the specific ones with a concrete diff.
+- **Make review comments actionable**: an inline suggestion is the strongest predictor of resolution; long prose is the weakest (Cynthia et al.).
 - **The volume problem is upstream.** AI raises throughput ~12% and doubles reviewer load (He et al.); AI review does not reduce the difficulty of keeping up (Newman et al.). Review capacity must come from *not generating* low-value changes and from risk-ranked triage, not from a second bot.
 - **Agent review quality is flat** (Zhong et al., 1.02M PRs). Do not sell it as a quality control.
 
@@ -98,7 +98,7 @@ Verified 2026-12-13 (Crossref/OpenAlex/arXiv/publisher fetches). Findings are pa
 
 - **A second model reviewing the first is not a neutral check.** Self-preference (Panickssery), sycophancy (Sharma), and judge biases (Zheng) all point the same way. If the reviewer and the author share weights or vendor, discount the review.
 - **Model-coupled self-review degenerates** (Song et al.: rubber-stamp regime). The literature's consistent finding is that *exogenous* verification — a compiler, a static checker, a test, a different tool — is what preserves validity.
-- **Critics are genuinely useful on real LLM bugs, and genuinely dangerous alone** (McAleese: better than contractors at finding bugs, but they hallucinate). The measured-best configuration is **human + critic**, which matches our own data: the bot's findings were right often enough to act on, and wrong often enough to need a human disposition (we verified two false positives in 104 findings).
+- **Critics are genuinely useful on real LLM bugs, and genuinely dangerous alone** (McAleese: better than contractors at finding bugs, but they hallucinate). The measured-best configuration is **human + critic**.
 - **Debate/self-refine help reasoning benchmarks, not PR review specifically.** Do not transfer those results to code review without evidence.
 
 ## 7. Human oversight of AI-generated code — it is not a reliable safety net

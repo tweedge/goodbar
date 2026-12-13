@@ -20,7 +20,7 @@ Verified 2026-12-13. Every source was confirmed by a successful Crossref/OpenAle
 **Design consequences.**
 
 - **Layer multiple analyzers.** They are complementary and each misses most bugs (Habib & Pradel). One linter is not a gate.
-- **Scope every gate to the whole repo, and prove it.** Our own measurement found `modmento`'s CI lints `src/` and `tests/` while the OAuth token script at the repo root is never linted ([evidence.md](../evidence.md#b4-lint-scope-gap-ruff-0177)). A gate that cannot enumerate what it skipped is not a gate.
+- **Scope every gate to the whole repo, and prove it.** A gate that cannot enumerate what it skipped is not a gate.
 - **Treat suppressions as a reviewed artifact.** Half of all suppressions are dead weight (Hu et al. 2025). Require a justification comment, and re-audit stale suppressions on a schedule. This is also the primary way an agent "accidentally" bypasses a check: `# noqa` / `#[allow(...)]` / `// eslint-disable` with no expiry.
 - **Prefer diff-scoped, actionable findings** (Tricorder's design) over whole-repo warning dumps.
 
@@ -61,7 +61,7 @@ Verified 2026-12-13. Every source was confirmed by a successful Crossref/OpenAle
 | **How Bad Can It Git? Characterizing Secret Leakage in Public GitHub Repositories** — Meli, McNiece, Reaves, Williams, NDSS 2019, DOI 10.14722/ndss.2019.23418 | First large-scale longitudinal analysis: leakage "affecting over 100,000 repositories", "thousands of new, unique secrets are leaked every day." |
 | **A Comparative Study of Software Secrets Reporting by Secret Detection Tools** — Basak, Cox, Reaves, Williams, ESEM 2023, DOI 10.1109/esem56168.2023.10304853 | Precision: GitHub Secret Scanner 75%, Gitleaks 46%, a commercial tool 25%. Recall: Gitleaks 88%, SpectralOps 67%, TruffleHog 52%. False positives come from "generic regular expressions and ineffective entropy calculation"; false negatives from "faulty regular expressions, skipping specific file types, and insufficient rulesets." |
 
-**Design consequences.** Enable platform secret scanning **and** push protection (our data: 3 of 9 repos have push protection off, 2 have secret scanning off), plus a repo-level scanner with history scanning. Expect to tune: the precision/recall spread between tools is large and file-type coverage is a common blind spot.
+**Design consequences.** Enable platform secret scanning **and** push protection, plus a repo-level scanner with history scanning. Expect to tune: the precision/recall spread between tools is large and file-type coverage is a common blind spot.
 
 ## 5. Deprecated, unsafe, and banned APIs
 
@@ -129,7 +129,7 @@ Verified 2026-12-13. Every source was confirmed by a successful Crossref/OpenAle
 | **Revisiting Security Practices for GitHub Actions Workflows** — Huang & Lin, ICPC 2025, DOI 10.1109/icpc66645.2025.00016 | 18,938 workflows from 5,246 repos, 2022 vs 2024: "No Permissions Specified" fell as more workflows declare `permissions:`, but "Confidential Data Disclosure… remain[s] prevalent." |
 | **Dependency-Based Attacks on Node.js** — Pfretzschner & Othmane, IEEE SecDev 2016, DOI 10.1109/secdev.2016.023 | *Title-verified only.* Do not quote findings. |
 
-**Design consequences.** Enforce: SHA-pinned actions, explicit least-privilege `permissions:` at workflow level, no `pull_request_target` with untrusted checkout, no cache writes on release/tag triggers, `persist-credentials: false` on checkout. Our own scan found 71 unpinned-action errors, 3 cache-poisoning and 2 excessive-permission errors across 8 unprotected repos, and zero in the one repo that requires `zizmor` as a status check.
+**Design consequences.** Enforce: SHA-pinned actions, explicit least-privilege `permissions:` at workflow level, no `pull_request_target` with untrusted checkout, no cache writes on release/tag triggers, `persist-credentials: false` on checkout.
 
 ## 9. Tool maturity and gaps
 

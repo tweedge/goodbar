@@ -141,7 +141,7 @@ The tool is half of a two-part system. The other half is an agent.
   goodbar verify .   (in CI, forever)  ──▶  drift fails the build
 ```
 
-The committed audit is what makes the gates durable: if a later change weakens a check - permissions widen, a lint path narrows, a test directory stops being owned - `goodbar verify` turns it into a failing check.
+The committed audit is what makes the gates durable: if a later change weakens a check - permissions widen, a lint path narrows, a test directory stops being owned - `goodbar verify` turns it into a failing check. A control that can no longer be read is reported as unverified rather than as a regression.
 
 ## What is enforced
 

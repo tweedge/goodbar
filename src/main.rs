@@ -247,6 +247,19 @@ fn committed_status(audit: &Value, control_id: &str) -> Option<String> {
         .map(str::to_string)
 }
 
+/// How a control's fresh status compares with the committed one. A control
+/// that can no longer be read is unverified, not a regression.
+fn drift(old: Option<&str>, new: &str) -> Option<&'static str> {
+    match (old, new) {
+        (Some(old), _) if old == new => None,
+        (_, "unknown") => Some("unverified"),
+        (Some(old), "fail") if old != "fail" => Some("regressed"),
+        (Some("fail"), "pass") => Some("improved"),
+        (Some(_), _) => Some("changed"),
+        (None, _) => Some("new"),
+    }
+}
+
 fn verify(args: &[String]) -> i32 {
     let cli = match Cli::parse(args, &["--online", "--baseline"]) {
         Ok(cli) => cli,
@@ -267,15 +280,20 @@ fn verify(args: &[String]) -> i32 {
         return 1;
     };
 
-    let (mut regressed, mut improved, mut added) = (Vec::new(), Vec::new(), Vec::new());
+    let mut regressed = Vec::new();
+    let mut improved = Vec::new();
+    let mut unverified = Vec::new();
+    let mut changed = Vec::new();
+    let mut added = Vec::new();
     for (_, result, _) in &checked {
-        match committed_status(&committed, result.control_id) {
-            Some(old) if old == result.status => {}
-            Some(old) if old == "fail" && result.status == "pass" => {
-                improved.push(result.control_id)
-            }
-            Some(_) => regressed.push(result.control_id),
-            None => added.push(result.control_id),
+        let old = committed_status(&committed, result.control_id);
+        match drift(old.as_deref(), result.status) {
+            Some("regressed") => regressed.push(result.control_id),
+            Some("improved") => improved.push(result.control_id),
+            Some("unverified") => unverified.push(result.control_id),
+            Some("changed") => changed.push(result.control_id),
+            Some(_) => added.push(result.control_id),
+            None => {}
         }
     }
 
@@ -292,6 +310,11 @@ fn verify(args: &[String]) -> i32 {
     for (label, ids) in [
         ("Regressed", &regressed),
         ("Improved", &improved),
+        (
+            "Unverified now (could not be read or evaluated)",
+            &unverified,
+        ),
+        ("Changed", &changed),
         ("New since the committed audit", &added),
     ] {
         if !ids.is_empty() {
@@ -406,5 +429,23 @@ fn template(args: &[String]) -> i32 {
             print!("{content}");
             0
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::drift;
+
+    #[test]
+    fn drift_classifies_a_fresh_status_against_the_committed_one() {
+        assert_eq!(drift(Some("pass"), "pass"), None);
+        assert_eq!(drift(Some("pass"), "fail"), Some("regressed"));
+        assert_eq!(drift(Some("unknown"), "fail"), Some("regressed"));
+        assert_eq!(drift(Some("na"), "fail"), Some("regressed"));
+        assert_eq!(drift(Some("fail"), "pass"), Some("improved"));
+        assert_eq!(drift(Some("pass"), "unknown"), Some("unverified"));
+        assert_eq!(drift(Some("fail"), "unknown"), Some("unverified"));
+        assert_eq!(drift(Some("pass"), "na"), Some("changed"));
+        assert_eq!(drift(None, "pass"), Some("new"));
     }
 }

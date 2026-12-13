@@ -70,6 +70,18 @@ fn gh(args: &[&str]) -> Api {
         .map_or(Api::Failed, Api::Value)
 }
 
+/// Where a ruleset's details live: repository rulesets under the repository,
+/// inherited ones under the organization that owns them.
+fn ruleset_path(owner_repo: &str, listed: &Value) -> Option<String> {
+    let id = listed.get("id")?.as_u64()?;
+    if listed.get("source_type").and_then(Value::as_str) == Some("Organization") {
+        let org = listed.get("source").and_then(Value::as_str)?;
+        Some(format!("orgs/{org}/rulesets/{id}"))
+    } else {
+        Some(format!("repos/{owner_repo}/rulesets/{id}"))
+    }
+}
+
 /// Repository settings and branch protection. `available: false` when offline.
 pub fn collect(ctx: &Context) -> Value {
     if gh_path().is_none() {
@@ -163,19 +175,19 @@ pub fn collect(ctx: &Context) -> Value {
             let summary: Vec<Value> = items
                 .iter()
                 .map(|r| {
-                    let id = r.get("id").and_then(Value::as_u64);
-                    let detail = match id
-                        .map(|id| gh(&["api", &format!("repos/{owner_repo}/rulesets/{id}")]))
-                    {
+                    let path = ruleset_path(&owner_repo, r);
+                    let detail = match path.as_deref().map(|path| gh(&["api", path])) {
                         Some(Api::Value(detail)) => detail,
                         _ => {
-                            let name = id.map_or_else(|| "?".to_string(), |id| id.to_string());
+                            let name = r.get("name").and_then(Value::as_str).unwrap_or("?");
                             unreadable.push(format!("ruleset {name}"));
                             Value::Null
                         }
                     };
                     json!({
                         "name": r.get("name"),
+                        "source": r.get("source"),
+                        "source_type": r.get("source_type"),
                         "enforcement": r.get("enforcement"),
                         "target": r.get("target"),
                         "conditions": detail.get("conditions"),
@@ -194,4 +206,31 @@ pub fn collect(ctx: &Context) -> Value {
         Value::Array(unreadable.into_iter().map(Value::from).collect()),
     );
     Value::Object(data)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ruleset_path;
+    use serde_json::json;
+
+    #[test]
+    fn inherited_rulesets_are_read_from_the_organization() {
+        let repo_level =
+            json!({ "id": 1, "source": "tweedge/goodbar", "source_type": "Repository" });
+        assert_eq!(
+            ruleset_path("tweedge/goodbar", &repo_level).as_deref(),
+            Some("repos/tweedge/goodbar/rulesets/1")
+        );
+
+        let inherited = json!({ "id": 2, "source": "tweedge", "source_type": "Organization" });
+        assert_eq!(
+            ruleset_path("tweedge/goodbar", &inherited).as_deref(),
+            Some("orgs/tweedge/rulesets/2")
+        );
+
+        assert_eq!(
+            ruleset_path("tweedge/goodbar", &json!({ "source_type": "Organization" })),
+            None
+        );
+    }
 }

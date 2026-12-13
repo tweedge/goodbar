@@ -362,8 +362,8 @@ fn present(value: Option<&Value>) -> Option<&Value> {
 // governance
 // --------------------------------------------------------------------------
 
-/// fnmatch with FNM_PATHNAME, which is what GitHub uses for ref patterns:
-/// `*` stays inside one path segment, `**` crosses segments.
+/// Match a ref pattern segment by segment: `*` stays inside one segment, and
+/// a segment that is exactly `**` crosses segments.
 fn ref_glob(pattern: &str, name: &str) -> bool {
     fn matches(pattern: &[&str], name: &[&str]) -> bool {
         match pattern.first() {
@@ -382,9 +382,13 @@ fn ref_glob(pattern: &str, name: &str) -> bool {
 }
 
 /// Does this ref pattern select the default branch? `None` when the pattern
-/// uses syntax goodbar does not evaluate.
+/// uses syntax goodbar does not evaluate: character classes, backslashes, and
+/// `**` that is not a whole segment (GitHub lets that one cross `/`).
 fn ref_selects(pattern: &str, branch: &str) -> Option<bool> {
-    if pattern.contains(['[', ']', '\\']) {
+    let crosses = pattern
+        .split('/')
+        .any(|segment| segment.contains("**") && segment != "**");
+    if pattern.contains(['[', ']', '\\']) || crosses {
         return None;
     }
     if matches!(pattern, "~DEFAULT_BRANCH" | "~ALL") {
@@ -1994,6 +1998,8 @@ mod tests {
         assert_eq!(ref_selects("refs/heads/*", "release/v1"), Some(false));
         assert_eq!(ref_selects("refs/heads/**", "release/v1"), Some(true));
         assert_eq!(ref_selects("refs/heads/[mn]ain", "main"), None);
+        assert_eq!(ref_selects("refs/heads/release**", "main"), None);
+        assert_eq!(ref_selects("refs/heads/**/main", "main"), Some(true));
     }
 
     #[test]

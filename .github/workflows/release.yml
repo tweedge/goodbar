@@ -100,7 +100,7 @@ jobs:
           cd dist
           sha256sum ./* > SHA256SUMS
 
-      - uses: anchore/sbom-action@d94f46e13c6c62f59525ac9a1e147a99dc0b9bf5 # v0.17.0
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         with:
           path: .
           output-file: dist/goodbar.sbom.spdx.json

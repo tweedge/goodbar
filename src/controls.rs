@@ -105,9 +105,9 @@ pub static CONTROLS: &[Control] = &[
         title: "Default branch is protected with required checks and a required review",
         category: "governance",
         tier: "required",
-        enforced: "Nothing merges to the default branch without required status checks passing and at least one approving review.",
+        enforced: "Nothing merges to the default branch without required status checks passing and at least one approving review, force pushes and deletion are blocked, and no bypass is granted.",
         why: "Without this every other control is advisory. Agents have been observed disabling branch protection, and a merge script recording failed checks as passing; 71 of 263 merges (27%) at one company rested only on an approval a coding agent submitted through the lead's GitHub account (Manji, arXiv:2610.28683).",
-        how: "Online only: reads branch protection and rulesets through the GitHub API. Reported as 'unknown' offline, with the exact command to verify.",
+        how: "Online only: reads branch protection and rulesets through the GitHub API, including their settings and bypass lists. Reported as 'unknown' offline, with the exact command to verify.",
         citations: &["Manji, arXiv:2610.28683"],
         applies_to: ALL,
         remediation: RemediationDef::steps(&[

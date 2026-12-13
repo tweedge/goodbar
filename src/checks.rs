@@ -362,41 +362,124 @@ fn present(value: Option<&Value>) -> Option<&Value> {
 // governance
 // --------------------------------------------------------------------------
 
-/// What the active rulesets fail to require. A ruleset only counts when it is
-/// enforced, targets branches, covers the default branch, and carries the rule
-/// with the setting the bar asks for.
-fn ruleset_problems(rulesets: &[Value], default_branch: &str) -> Vec<&'static str> {
-    let covers_default_branch = |ruleset: &Value| {
-        if ruleset
-            .get("target")
-            .and_then(Value::as_str)
-            .is_some_and(|target| target != "branch")
-        {
-            return false;
+/// fnmatch with FNM_PATHNAME, which is what GitHub uses for ref patterns:
+/// `*` stays inside one path segment, `**` crosses segments.
+fn ref_glob(pattern: &str, name: &str) -> bool {
+    fn matches(pattern: &[&str], name: &[&str]) -> bool {
+        match pattern.first() {
+            None => name.is_empty(),
+            Some(&"**") => (0..=name.len()).any(|skip| matches(&pattern[1..], &name[skip..])),
+            Some(segment) => {
+                name.first().is_some_and(|s| glob_match(s, segment))
+                    && matches(&pattern[1..], &name[1..])
+            }
         }
-        let Some(ref_name) = ruleset.get("conditions").and_then(|c| c.get("ref_name")) else {
-            return true;
-        };
-        let names = |key: &str| {
-            ref_name
-                .get(key)
-                .and_then(Value::as_array)
-                .is_some_and(|patterns| {
-                    patterns.iter().any(|p| {
-                        p.as_str()
-                            .is_some_and(|p| p == "~DEFAULT_BRANCH" || p == default_branch)
-                    })
-                })
-        };
-        names("include") && !names("exclude")
+    }
+    matches(
+        &pattern.split('/').collect::<Vec<_>>(),
+        &name.split('/').collect::<Vec<_>>(),
+    )
+}
+
+/// Does this ref pattern select the default branch? `None` when the pattern
+/// uses syntax goodbar does not evaluate.
+fn ref_selects(pattern: &str, branch: &str) -> Option<bool> {
+    if pattern.contains(['[', ']', '\\']) {
+        return None;
+    }
+    if matches!(pattern, "~DEFAULT_BRANCH" | "~ALL") {
+        return Some(true);
+    }
+    Some(pattern == branch || ref_glob(pattern, &format!("refs/heads/{branch}")))
+}
+
+enum Coverage {
+    Yes,
+    No,
+    Unknown,
+}
+
+fn covers_default_branch(ruleset: &Value, branch: &str) -> Coverage {
+    if ruleset
+        .get("target")
+        .and_then(Value::as_str)
+        .is_some_and(|target| target != "branch")
+    {
+        return Coverage::No;
+    }
+    let Some(ref_name) = ruleset.get("conditions").and_then(|c| c.get("ref_name")) else {
+        return Coverage::Yes;
     };
-    let parameters = |kind: &str| -> Vec<&Value> {
-        rulesets
+    let patterns = |key: &str| -> Vec<&str> {
+        ref_name
+            .get(key)
+            .and_then(Value::as_array)
+            .map(|items| items.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default()
+    };
+    let mut unknown = false;
+    let mut included = false;
+    for pattern in patterns("include") {
+        match ref_selects(pattern, branch) {
+            Some(true) => included = true,
+            Some(false) => {}
+            None => unknown = true,
+        }
+    }
+    for pattern in patterns("exclude") {
+        match ref_selects(pattern, branch) {
+            Some(true) => return Coverage::No,
+            Some(false) => {}
+            None => unknown = true,
+        }
+    }
+    if unknown {
+        Coverage::Unknown
+    } else if included {
+        Coverage::Yes
+    } else {
+        Coverage::No
+    }
+}
+
+/// Endpoints the online pass could not read. A control that needs one of them
+/// is unknown, not failing.
+fn unreadable(data: &Value) -> Vec<&str> {
+    data.get("unreadable")
+        .and_then(Value::as_array)
+        .map(|items| items.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default()
+}
+
+/// What the active rulesets that cover the default branch fail to require.
+/// `None` when a ref pattern uses syntax goodbar does not evaluate, so coverage
+/// cannot be decided.
+fn ruleset_problems(rulesets: &[Value], default_branch: &str) -> Option<Vec<&'static str>> {
+    let mut unknown = false;
+    let covering: Vec<&Value> = rulesets
+        .iter()
+        .filter(|r| r.get("enforcement").and_then(Value::as_str) == Some("active"))
+        .filter(|r| match covers_default_branch(r, default_branch) {
+            Coverage::Yes => true,
+            Coverage::No => false,
+            Coverage::Unknown => {
+                unknown = true;
+                false
+            }
+        })
+        .collect();
+    if unknown {
+        return None;
+    }
+
+    let rules = || {
+        covering
             .iter()
-            .filter(|r| r.get("enforcement").and_then(Value::as_str) == Some("active"))
-            .filter(|r| covers_default_branch(r))
             .filter_map(|r| r.get("rules")?.as_array())
             .flatten()
+    };
+    let parameters = |kind: &str| -> Vec<&Value> {
+        rules()
             .filter(|rule| rule.get("type").and_then(Value::as_str) == Some(kind))
             .filter_map(|rule| rule.get("parameters"))
             .collect()
@@ -432,7 +515,23 @@ fn ruleset_problems(rulesets: &[Value], default_branch: &str) -> Vec<&'static st
     {
         problems.push("the required status checks list is empty");
     }
-    problems
+
+    let has_rule =
+        |kind: &str| rules().any(|rule| rule.get("type").and_then(Value::as_str) == Some(kind));
+    if !has_rule("non_fast_forward") {
+        problems.push("no ruleset blocks force pushes");
+    }
+    if !has_rule("deletion") {
+        problems.push("no ruleset blocks branch deletion");
+    }
+    if covering.iter().any(|r| {
+        r.get("bypass_actors")
+            .and_then(Value::as_array)
+            .is_some_and(|actors| !actors.is_empty())
+    }) {
+        problems.push("a ruleset can be bypassed");
+    }
+    Some(problems)
 }
 
 fn check_branch_protection(ctx: &Context) -> Result {
@@ -462,8 +561,23 @@ fn check_branch_protection(ctx: &Context) -> Result {
         "Require status checks to pass before merging.",
         "Require at least one approving review and dismiss stale reviews.",
         "Disable force pushes and branch deletion on the default branch.",
+        "Leave the bypass list empty, and enable 'Do not allow bypassing the above settings'.",
     ])
     .verify(ONLINE);
+
+    let missing = unreadable(data);
+    if !missing.is_empty() {
+        return Result::new(
+            cid,
+            UNKNOWN,
+            format!(
+                "Could not read {} from the GitHub API; branch protection is not verified.",
+                missing.join(", ")
+            ),
+        )
+        .details(json!({ "unreadable": missing }))
+        .remediation(fix.clone());
+    }
 
     if prot.is_none() && rulesets.is_empty() {
         return Result::new(cid, FAIL, "No branch protection and no rulesets on the default branch.")
@@ -499,12 +613,26 @@ fn check_branch_protection(ctx: &Context) -> Result {
         if prot.get("allow_deletions").and_then(Value::as_bool) == Some(true) {
             problems.push("branch deletion allowed");
         }
+        if prot.get("enforce_admins").and_then(Value::as_bool) == Some(false) {
+            problems.push("administrators can bypass the rules");
+        }
     } else {
         let branch = data
             .get("default_branch")
             .and_then(Value::as_str)
             .unwrap_or(&ctx.default_branch);
-        problems.extend(ruleset_problems(&rulesets, branch));
+        match ruleset_problems(&rulesets, branch) {
+            Some(found) => problems.extend(found),
+            None => {
+                return Result::new(
+                    cid,
+                    UNKNOWN,
+                    "A ruleset selects the default branch with a ref pattern goodbar does not evaluate; coverage cannot be determined.",
+                )
+                .details(json!({ "rulesets": rulesets }))
+                .remediation(fix);
+            }
+        }
     }
 
     let details = json!({ "protection": prot, "rulesets": rulesets });
@@ -1060,6 +1188,14 @@ fn check_secret_scanning(ctx: &Context) -> Result {
     if ctx.online.get("available").and_then(Value::as_bool) != Some(true) {
         return Result::new(cid, UNKNOWN, "Secret scanning not verified (online checks not requested) and no scanner found in CI.")
             .remediation(fix.verify(ONLINE));
+    }
+    if unreadable(&ctx.online).contains(&"repository settings") {
+        return Result::new(
+            cid,
+            UNKNOWN,
+            "Repository settings could not be read from the GitHub API and no scanner runs in CI.",
+        )
+        .remediation(fix.verify(ONLINE));
     }
     Result::new(
         cid,
@@ -1765,7 +1901,23 @@ mod tests {
     fn the_shipped_ruleset_meets_the_bar() {
         let ruleset: Value = serde_json::from_str(include_str!("../templates/github/ruleset.json"))
             .expect("valid JSON");
-        assert!(ruleset_problems(&[ruleset], "main").is_empty());
+        assert_eq!(ruleset_problems(&[ruleset], "main"), Some(vec![]));
+    }
+
+    /// A ruleset with everything the bar asks for.
+    fn full_ruleset() -> Value {
+        serde_json::json!({
+            "enforcement": "active",
+            "target": "branch",
+            "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+            "bypass_actors": [],
+            "rules": [
+                { "type": "deletion" },
+                { "type": "non_fast_forward" },
+                { "type": "pull_request", "parameters": { "required_approving_review_count": 1 } },
+                { "type": "required_status_checks", "parameters": { "required_status_checks": [{ "context": "x" }] } }
+            ]
+        })
     }
 
     #[test]
@@ -1779,51 +1931,111 @@ mod tests {
         })];
         assert_eq!(
             ruleset_problems(&weak, "main"),
-            vec![
+            Some(vec![
                 "no ruleset requires an approving review",
-                "the required status checks list is empty"
-            ]
+                "the required status checks list is empty",
+                "no ruleset blocks force pushes",
+                "no ruleset blocks branch deletion"
+            ])
         );
 
         let disabled = vec![serde_json::json!({ "enforcement": "disabled", "rules": [] })];
         assert_eq!(
-            ruleset_problems(&disabled, "main"),
-            vec![
-                "no ruleset requires a pull request review",
-                "no ruleset requires status checks"
-            ]
+            ruleset_problems(&disabled, "main").map(|p| p.len()),
+            Some(4)
         );
+        assert_eq!(ruleset_problems(&[], "main").map(|p| p.len()), Some(4));
+        assert_eq!(ruleset_problems(&[full_ruleset()], "main"), Some(vec![]));
+    }
+
+    #[test]
+    fn a_ruleset_with_a_bypass_list_does_not_pass() {
+        let mut ruleset = full_ruleset();
+        ruleset["bypass_actors"] =
+            serde_json::json!([{ "actor_type": "RepositoryAdmin", "bypass_mode": "always" }]);
         assert_eq!(
-            ruleset_problems(&[], "main"),
-            vec![
-                "no ruleset requires a pull request review",
-                "no ruleset requires status checks"
-            ]
+            ruleset_problems(&[ruleset], "main"),
+            Some(vec!["a ruleset can be bypassed"])
+        );
+
+        let mut unprotected = full_ruleset();
+        unprotected["rules"] = serde_json::json!([{ "type": "pull_request", "parameters": { "required_approving_review_count": 1 } }]);
+        assert_eq!(
+            ruleset_problems(&[unprotected], "main"),
+            Some(vec![
+                "no ruleset requires status checks",
+                "no ruleset blocks force pushes",
+                "no ruleset blocks branch deletion"
+            ])
         );
     }
 
     #[test]
-    fn rulesets_for_other_refs_do_not_count() {
-        let other_branch = vec![serde_json::json!({
-            "enforcement": "active",
-            "target": "branch",
-            "conditions": { "ref_name": { "include": ["release/*"], "exclude": [] } },
-            "rules": [
-                { "type": "pull_request", "parameters": { "required_approving_review_count": 1 } },
-                { "type": "required_status_checks", "parameters": { "required_status_checks": [{ "context": "x" }] } }
-            ]
-        })];
-        assert_eq!(
-            ruleset_problems(&other_branch, "main"),
-            vec![
-                "no ruleset requires a pull request review",
-                "no ruleset requires status checks"
-            ]
-        );
+    fn ref_patterns_are_matched_as_github_matches_them() {
+        for pattern in [
+            "~DEFAULT_BRANCH",
+            "~ALL",
+            "refs/heads/main",
+            "main",
+            "refs/heads/*",
+            "refs/heads/**",
+            "refs/heads/m*",
+        ] {
+            assert_eq!(ref_selects(pattern, "main"), Some(true), "{pattern}");
+        }
+        for pattern in ["refs/heads/other", "refs/heads/release/*", "refs/heads/dev"] {
+            assert_eq!(ref_selects(pattern, "main"), Some(false), "{pattern}");
+        }
+        assert_eq!(ref_selects("refs/heads/*", "release/v1"), Some(false));
+        assert_eq!(ref_selects("refs/heads/**", "release/v1"), Some(true));
+        assert_eq!(ref_selects("refs/heads/[mn]ain", "main"), None);
+    }
 
-        let tags =
-            vec![serde_json::json!({ "enforcement": "active", "target": "tag", "rules": [] })];
-        assert_eq!(ruleset_problems(&tags, "main").len(), 2);
+    #[test]
+    fn coverage_reads_include_and_exclude() {
+        let with = |include: Value, exclude: Value| {
+            let mut ruleset = full_ruleset();
+            ruleset["conditions"] =
+                serde_json::json!({ "ref_name": { "include": include, "exclude": exclude } });
+            ruleset_problems(&[ruleset], "main")
+        };
+        assert_eq!(
+            with(
+                serde_json::json!(["refs/heads/main"]),
+                serde_json::json!([])
+            ),
+            Some(vec![])
+        );
+        assert_eq!(
+            with(serde_json::json!(["~ALL"]), serde_json::json!([])),
+            Some(vec![])
+        );
+        assert_eq!(
+            with(
+                serde_json::json!(["~ALL"]),
+                serde_json::json!(["refs/heads/main"])
+            )
+            .map(|p| p.len()),
+            Some(4)
+        );
+        assert_eq!(
+            with(serde_json::json!(["release/*"]), serde_json::json!([])).map(|p| p.len()),
+            Some(4)
+        );
+        assert_eq!(
+            with(
+                serde_json::json!(["refs/heads/[mn]ain"]),
+                serde_json::json!([])
+            ),
+            None
+        );
+    }
+
+    #[test]
+    fn unreadable_endpoints_are_listed() {
+        let data = serde_json::json!({ "unreadable": ["ruleset 12", "repository settings"] });
+        assert_eq!(unreadable(&data), vec!["ruleset 12", "repository settings"]);
+        assert!(unreadable(&serde_json::json!({})).is_empty());
     }
 
     #[test]

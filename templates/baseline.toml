@@ -29,6 +29,17 @@
 #
 # Controls you can reference are listed by `goodbar controls`.
 
+# Profile: which rung of each ladder this repository is expected to reach.
+#   solo      - one maintainer (the default). An approving review is
+#               recommended, not required: GitHub does not let an author
+#               approve their own pull request, so a one-person repository
+#               can reach grade A.
+#   team      - two or more contributors. One approving review is required.
+#   hardened  - regulated or high-risk. Two approving reviews are required.
+#
 [meta]
 name = "default"
 description = "The default minimum bar. No overrides."
+# Move up when the repository grows: the audit's Ladders section names the
+# next rung and what it needs.
+profile = "solo"

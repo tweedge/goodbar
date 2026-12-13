@@ -280,6 +280,51 @@ fn a_baseline_can_turn_a_control_off() {
 }
 
 #[test]
+fn profiles_move_the_review_requirement() {
+    let fixture = bare_repo();
+    let tier = |audit: &Value| {
+        audit["controls"]
+            .as_array()
+            .expect("controls")
+            .iter()
+            .find(|c| c["id"] == "review-required")
+            .expect("control")["tier"]
+            .clone()
+    };
+
+    // The default profile is solo: a one-person repository can reach grade A.
+    let audit = audit_json(&fixture, &[]);
+    assert_eq!(audit["profile"], "solo");
+    assert_eq!(tier(&audit), "recommended");
+    assert_eq!(audit["ladders"][0]["id"], "review");
+    assert_eq!(audit["ladders"][0]["expected"], 1);
+    assert_eq!(
+        audit["ladders"][0]["rungs"]
+            .as_array()
+            .expect("rungs")
+            .len(),
+        3
+    );
+    assert!(
+        audit["ladders"][0]["current"].is_null(),
+        "the ladder needs online data"
+    );
+
+    fixture.write(".goodbar/baseline.toml", "[meta]\nprofile = \"team\"\n");
+    let audit = audit_json(&fixture, &[]);
+    assert_eq!(audit["profile"], "team");
+    assert_eq!(tier(&audit), "required");
+    assert_eq!(audit["ladders"][0]["expected"], 2);
+
+    // An explicit override still wins over the profile.
+    fixture.write(
+        ".goodbar/baseline.toml",
+        "[meta]\nprofile = \"team\"\n\n[overrides.\"review-required\"]\ntier = \"advisory\"\nreason = \"pair programming\"\n",
+    );
+    assert_eq!(tier(&audit_json(&fixture, &[])), "advisory");
+}
+
+#[test]
 fn reports_and_github_outputs_are_written() {
     let fixture = bare_repo();
     let report = fixture.root.join("report.md");
@@ -307,7 +352,7 @@ fn listing_commands_work() {
     let (code, stdout, _) = goodbar(&["controls", "--json"]);
     assert_eq!(code, 0);
     let controls: Value = serde_json::from_str(&stdout).expect("json");
-    assert_eq!(controls["controls"].as_array().expect("array").len(), 28);
+    assert_eq!(controls["controls"].as_array().expect("array").len(), 29);
 
     let (code, stdout, _) = goodbar(&["tools", "--language", "rust", "--json"]);
     assert_eq!(code, 0);

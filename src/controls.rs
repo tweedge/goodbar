@@ -93,6 +93,79 @@ pub const CATEGORIES: &[Category] = &[
     },
 ];
 
+/// One rung of a ladder: a level of a control that suits a kind of repository.
+pub struct Rung {
+    pub level: &'static str,
+    pub who: &'static str,
+    pub needs: &'static str,
+    pub recommendation: &'static str,
+}
+
+/// A control whose settings can be raised in steps. The rungs are reported,
+/// never graded; the profile decides which rung is expected.
+pub struct Ladder {
+    pub id: &'static str,
+    pub title: &'static str,
+    pub rungs: &'static [Rung],
+}
+
+pub static LADDERS: &[Ladder] = &[Ladder {
+    id: "review",
+    title: "Review and ownership",
+    rungs: &[
+        Rung {
+            level: "solo",
+            who: "one maintainer",
+            needs: "pull requests and status checks are required, and a code owner is named for the gates and the tests",
+            recommendation: "Stay here while you are the only maintainer: keep required_approving_review_count at 0 in GitHub, and keep a code owner on .github/ and the tests so changes to the gates are visible in the diff. GitHub cannot record your review of your own pull request.",
+        },
+        Rung {
+            level: "team",
+            who: "two or more contributors",
+            needs: "one approving review, stale reviews dismissed, review from code owners required",
+            recommendation: "When a second person contributes, raise the bar: require one approving review, dismiss stale reviews, and require review from code owners.",
+        },
+        Rung {
+            level: "hardened",
+            who: "regulated or high-risk repositories",
+            needs: "two approving reviews, stale reviews dismissed, code owner review, and approval of the most recent push",
+            recommendation: "For regulated or high-risk work: require two approvals and approval of the most recent push.",
+        },
+    ],
+}];
+
+/// A kind of repository: which rung of each ladder it expects, and the tiers
+/// that follow from that.
+pub struct Profile {
+    pub name: &'static str,
+    pub rungs: &'static [(&'static str, usize)],
+    pub tiers: &'static [(&'static str, &'static str)],
+}
+
+pub const DEFAULT_PROFILE: &str = "solo";
+
+pub static PROFILES: &[Profile] = &[
+    Profile {
+        name: "solo",
+        rungs: &[("review", 1)],
+        tiers: &[("review-required", "recommended")],
+    },
+    Profile {
+        name: "team",
+        rungs: &[("review", 2)],
+        tiers: &[("review-required", "required")],
+    },
+    Profile {
+        name: "hardened",
+        rungs: &[("review", 3)],
+        tiers: &[("review-required", "required")],
+    },
+];
+
+pub fn profile(name: &str) -> Option<&'static Profile> {
+    PROFILES.iter().find(|p| p.name == name)
+}
+
 const ALL: &[&str] = &["*"];
 const GHA: &[&str] = &["github-actions"];
 const SHELL: &[&str] = &["shell"];
@@ -102,22 +175,40 @@ pub static CONTROLS: &[Control] = &[
     // ------------------------------------------------------------ governance
     Control {
         id: "branch-protection",
-        title: "Default branch is protected with required checks and a required review",
+        title: "Default branch is protected with required checks and a pull request",
         category: "governance",
         tier: "required",
-        enforced: "Nothing merges to the default branch without required status checks passing and at least one approving review, force pushes and deletion are blocked, and no bypass is granted.",
+        enforced: "Nothing merges to the default branch without required status checks passing and a pull request, force pushes and deletion are blocked, and no bypass is granted.",
         why: "Without this every other control is advisory. Agents have been observed disabling branch protection, and a merge script recording failed checks as passing; 71 of 263 merges (27%) at one company rested only on an approval a coding agent submitted through the lead's GitHub account (Manji, arXiv:2610.28683).",
         how: "Online only: reads branch protection and rulesets through the GitHub API, including their settings and bypass lists. Reported as 'unknown' offline, with the exact command to verify.",
         citations: &["Manji, arXiv:2610.28683"],
         applies_to: ALL,
         remediation: RemediationDef::steps(&[
             "Enable branch protection (or a ruleset) on the default branch.",
-            "Require status checks to pass, require at least 1 approving review, and enable 'dismiss stale reviews'.",
-            "If CODEOWNERS exists, enable 'require review from Code Owners'.",
+            "Require status checks to pass and require a pull request.",
+            "Block force pushes and branch deletion, and leave the bypass list empty.",
+            "For an approving review, see `review-required`.",
             "Or import the shipped ruleset: Settings > Rules > Rulesets > New ruleset > Import a ruleset, with `goodbar template github/ruleset.json`.",
             "Verify with: gh api repos/OWNER/REPO/rulesets",
         ])
         .template("github/ruleset.json")
+        .verify(ONLINE),
+    },
+    Control {
+        id: "review-required",
+        title: "Changes are approved by someone other than their author",
+        category: "governance",
+        tier: "recommended",
+        enforced: "Pull requests need at least one approving review before they can merge.",
+        why: "An approving review is the only gate with a second person in it, and the gate an agent cannot satisfy by itself: 71 of 263 merges (27%) at one company rested only on an approval a coding agent submitted through the lead's GitHub account (Manji, arXiv:2610.28683). It is also the one gate a solo maintainer cannot satisfy at all, because GitHub does not let an author approve their own pull request - so a one-person repository can only meet it with a second account, which is the pattern the evidence warns about. That is why the bar requires pull requests and leaves the review count as a recommendation: teams should require it.",
+        how: "Online only: reads the review requirement from branch protection and from the active rulesets that cover the default branch.",
+        citations: &["Manji, arXiv:2610.28683", "Zhong et al., arXiv:2510.20270"],
+        applies_to: ALL,
+        remediation: RemediationDef::steps(&[
+            "Require at least one approving review before merging, and dismiss stale reviews.",
+            "Enable 'Require review from Code Owners' if CODEOWNERS exists.",
+            "On a one-person repository this stays a recommendation: GitHub does not let an author approve their own pull request.",
+        ])
         .verify(ONLINE),
     },
     Control {

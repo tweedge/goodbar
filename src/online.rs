@@ -151,9 +151,11 @@ pub fn collect(ctx: &Context) -> Value {
                 json!({
                     "required_status_checks": contexts,
                     "strict": checks.and_then(|c| c.get("strict")),
+                    "pull_request_required": reviews.is_some(),
                     "required_approving_review_count": reviews.and_then(|r| r.get("required_approving_review_count")),
                     "require_code_owner_reviews": reviews.and_then(|r| r.get("require_code_owner_reviews")),
                     "dismiss_stale_reviews": reviews.and_then(|r| r.get("dismiss_stale_reviews")),
+                    "require_last_push_approval": reviews.and_then(|r| r.get("required_last_push_approval")),
                     "enforce_admins": enabled("enforce_admins"),
                     "allow_force_pushes": enabled("allow_force_pushes"),
                     "allow_deletions": enabled("allow_deletions"),

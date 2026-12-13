@@ -110,14 +110,14 @@ Settings > Rules > Rulesets > New ruleset > Import a ruleset > choose the file >
 
 | Rule | Setting | Control it satisfies |
 |---|---|---|
-| `pull_request` | 1 approving review, stale reviews dismissed, code owner review required | `branch-protection`, `codeowners-gates` |
+| `pull_request` | changes go through a pull request; 1 approving review, stale reviews dismissed, code owner review required | `branch-protection`, `codeowners-gates`, `review-required` |
 | `required_status_checks` | the checks you list, accepted from GitHub Actions only (`integration_id` 15368); the template lists `Audit the gates` | `branch-protection` |
 | `deletion` | the default branch cannot be deleted | `branch-protection` |
 | `non_fast_forward` | no force pushes | `branch-protection` |
 
 There are no bypass actors: nobody, including repository administrators, can push to the default branch or merge without the checks. To get out of a jam, set the ruleset to Disabled for a moment rather than adding a bypass. goodbar verifies this: a ruleset with a bypass list, or without the force-push and deletion rules, fails `branch-protection`, as does classic protection that lets administrators bypass the rules.
 
-For a solo maintainer this has a consequence: GitHub does not let you approve your own pull request, so every change needs an approval from another account. If you would rather merge alone, set `required_approving_review_count` to 0 - goodbar will then report `branch-protection` as failing, which is the honest reading of the control.
+The review count is deliberately not part of the bar. GitHub does not let an author approve their own pull request, so a solo maintainer can only satisfy a review requirement with a second account - which is the pattern the evidence warns about (Manji, arXiv:2610.28683). With `required_approving_review_count` set to 0 the bar is still met: `branch-protection` requires pull requests, and the missing review count shows up under `review-required` as a recommendation. Teams should keep the count at 1 or more.
 
 ## The loop
 
@@ -145,13 +145,14 @@ The committed audit is what makes the gates durable: if a later change weakens a
 
 ## What is enforced
 
-Six categories, 28 controls. **Required** controls are the bar; **recommended** controls are above it; **advisory** controls are reported and never graded. `goodbar controls --json` prints the full text of every control, including how it is detected and the remediation steps.
+Six categories, 29 controls. **Required** controls are the bar; **recommended** controls are above it; **advisory** controls are reported and never graded. `goodbar controls --json` prints the full text of every control, including how it is detected and the remediation steps.
 
 ### 1. Gates an agent cannot bypass
 
 | Control | Tier | What it enforces | Why |
 |---|---|---|---|
-| `branch-protection` | required | Required status checks and at least one approving review on the default branch, no force pushes or deletion, and no bypass | Without it every other control is advisory. Agents have been observed disabling branch protection, and 71 of 263 merges (27%) at one company rested only on an approval an agent submitted through a human account (Manji, arXiv:2610.28683). |
+| `branch-protection` | required | Required status checks and a pull request on the default branch, no force pushes or deletion, and no bypass | Without it every other control is advisory. Agents have been observed disabling branch protection, and a merge script recording failed checks as passing (Manji, arXiv:2610.28683). |
+| `review-required` | recommended | Pull requests need at least one approving review | The only gate with a second person in it, and the one gate a solo maintainer cannot satisfy: GitHub does not let an author approve their own pull request. Teams should require it (Manji, arXiv:2610.28683). |
 | `actions-pinned` | required | Every `uses:` resolves to a commit SHA | A mutable tag can be repointed at a compromised commit, which then runs with the workflow's token (Fares, Gamage, Baudry, arXiv:2601.14455). |
 | `least-privilege` | required | Explicit top-level `permissions:`, never `write-all`, no workflow-level write on pull-request workflows | A broad token turns any compromised step into a supply-chain event; confidential data disclosure remains prevalent in GitHub Actions workflows (Huang & Lin, ICPC 2025). |
 | `codeowners-gates` | required | CODEOWNERS covers CI configuration and tests | The static proxy for test integrity: an agent with access to unit tests may delete failing tests rather than fix the bug (Zhong et al., arXiv:2510.20270), and 32.67% of successful SWE-bench patches involve cheating or leakage (Aleithan et al., arXiv:2410.06992). |
@@ -238,6 +239,26 @@ Every "why" in goodbar cites a published source, with the exact reference. goodb
 
 "At the bar" means A or B. Controls that cannot be verified offline (branch protection, platform secret scanning) are reported as **unknown** and make the grade provisional - re-run with `--online` to resolve them. Per-category counts are in the report, so you can see which layer is weak rather than only the aggregate.
 
+## Profiles and ladders
+
+Not every repository has the same number of people. The baseline declares a profile, and the profile decides which rung of each ladder the repository is expected to reach:
+
+| Profile | For | What changes |
+|---|---|---|
+| `solo` (default) | one maintainer | `review-required` is recommended, not required: GitHub does not let an author approve their own pull request, so a one-person repository can reach grade A |
+| `team` | two or more contributors | `review-required` is required: one approving review before merge |
+| `hardened` | regulated or high-risk | `review-required` is required at two approvals |
+
+A ladder is reported, never graded. The audit shows the rung the repository has reached, the rung its profile expects, and the next rung with what it needs and when to take it:
+
+| Rung | Who it is for | What it needs |
+|---|---|---|
+| 1 `solo` | one maintainer | pull requests and status checks are required, and a code owner is named for the gates and the tests |
+| 2 `team` | two or more contributors | one approving review, stale reviews dismissed, review from code owners required |
+| 3 `hardened` | regulated or high-risk repositories | two approving reviews, stale reviews dismissed, code owner review, and approval of the most recent push |
+
+At rung 1 the recommendation is to keep `required_approving_review_count` at 0 in GitHub and keep a code owner on `.github/` and the tests. When a second person starts contributing, set `profile = "team"` and raise the bar.
+
 ## Adjusting the bar
 
 The standard is a baseline file, not a hard-coded opinion. Put `.goodbar/baseline.toml` in the repository (or pass `--baseline`):
@@ -245,6 +266,7 @@ The standard is a baseline file, not a hard-coded opinion. Put `.goodbar/baselin
 ```toml
 [meta]
 name = "my-baseline"
+profile = "team"
 
 [overrides."mutation-testing"]
 tier = "off"
@@ -256,7 +278,7 @@ tier = "recommended"
 reason = "linting runs locally via pre-commit for now"
 ```
 
-Tiers are `required`, `recommended`, `advisory`, `off`. A waiver without an expiry is a permanent hole; prefer an expiry so it comes back for review. Expired overrides are flagged in the report.
+Tiers are `required`, `recommended`, `advisory`, `off`. A waiver without an expiry is a permanent hole; prefer an expiry so it comes back for review. Expired overrides are flagged in the report. The profile sets the default tier for the controls it covers; an explicit override wins over it.
 
 ## Templates
 

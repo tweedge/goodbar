@@ -456,25 +456,33 @@ fn unreadable(data: &Value) -> Vec<&str> {
 }
 
 /// Which requirements of the bar one protection mechanism provides.
-#[derive(Default)]
+#[derive(Clone, Copy, Default)]
 struct Provided {
     status_checks: bool,
-    review: bool,
+    pull_request: bool,
+    approvals: u64,
+    dismiss_stale: bool,
+    code_owner_review: bool,
+    last_push_approval: bool,
     no_force_push: bool,
     no_deletion: bool,
     no_bypass: bool,
 }
 
 impl Provided {
-    /// In the order of the requirements listed in the check.
+    /// What `branch-protection` asks for, in the order it lists them.
     fn requirements(&self) -> [bool; 5] {
         [
             self.status_checks,
-            self.review,
+            self.pull_request,
             self.no_force_push,
             self.no_deletion,
             self.no_bypass,
         ]
+    }
+
+    fn review(&self) -> bool {
+        self.approvals > 0
     }
 
     fn from_protection(prot: &Value) -> Self {
@@ -483,11 +491,20 @@ impl Provided {
                 .get("required_status_checks")
                 .and_then(Value::as_array)
                 .is_some_and(|contexts| !contexts.is_empty()),
-            review: prot
+            pull_request: prot.get("pull_request_required").and_then(Value::as_bool) == Some(true),
+            approvals: prot
                 .get("required_approving_review_count")
                 .and_then(Value::as_u64)
-                .unwrap_or(0)
-                > 0,
+                .unwrap_or(0),
+            dismiss_stale: prot.get("dismiss_stale_reviews").and_then(Value::as_bool) == Some(true),
+            code_owner_review: prot
+                .get("require_code_owner_reviews")
+                .and_then(Value::as_bool)
+                == Some(true),
+            last_push_approval: prot
+                .get("require_last_push_approval")
+                .and_then(Value::as_bool)
+                == Some(true),
             no_force_push: prot.get("allow_force_pushes").and_then(Value::as_bool) != Some(true),
             no_deletion: prot.get("allow_deletions").and_then(Value::as_bool) != Some(true),
             no_bypass: prot.get("enforce_admins").and_then(Value::as_bool) != Some(false),
@@ -528,18 +545,30 @@ impl Provided {
         };
         let has_rule =
             |kind: &str| rules().any(|rule| rule.get("type").and_then(Value::as_str) == Some(kind));
+        let reviews = parameters("pull_request");
+        let flag = |name: &str| {
+            reviews
+                .iter()
+                .any(|p| p.get(name).and_then(Value::as_bool) == Some(true))
+        };
         Some(Provided {
             status_checks: parameters("required_status_checks").iter().any(|p| {
                 p.get("required_status_checks")
                     .and_then(Value::as_array)
                     .is_some_and(|contexts| !contexts.is_empty())
             }),
-            review: parameters("pull_request").iter().any(|p| {
-                p.get("required_approving_review_count")
-                    .and_then(Value::as_u64)
-                    .unwrap_or(0)
-                    > 0
-            }),
+            pull_request: has_rule("pull_request"),
+            approvals: reviews
+                .iter()
+                .filter_map(|p| {
+                    p.get("required_approving_review_count")
+                        .and_then(Value::as_u64)
+                })
+                .max()
+                .unwrap_or(0),
+            dismiss_stale: flag("dismiss_stale_reviews_on_push"),
+            code_owner_review: flag("require_code_owner_review"),
+            last_push_approval: flag("require_last_push_approval"),
             no_force_push: has_rule("non_fast_forward"),
             no_deletion: has_rule("deletion"),
             no_bypass: !covering.iter().any(|r| {
@@ -551,42 +580,12 @@ impl Provided {
     }
 }
 
-fn check_branch_protection(ctx: &Context) -> Result {
-    let cid = "branch-protection";
-    let data = &ctx.online;
-    if data.get("available").and_then(Value::as_bool) != Some(true) {
-        let reason = data
-            .get("reason")
-            .and_then(Value::as_str)
-            .unwrap_or("online checks not requested");
-        return Result::new(cid, UNKNOWN, format!("Branch protection not verified ({reason}). Re-run with --online."))
-            .details(json!({ "verify_command": "gh api repos/OWNER/REPO/branches/BRANCH/protection" }))
-            .remediation(Remediation::steps(&[
-                "Re-run the audit with --online to read branch protection.",
-                "Enable required status checks and at least one approving review on the default branch.",
-            ])
-            .verify(ONLINE));
-    }
-
-    let prot = present(data.get("protection"));
-    let rulesets = data
-        .get("rulesets")
-        .and_then(Value::as_array)
-        .cloned()
-        .unwrap_or_default();
+/// What classic protection and the rulesets each provide. `None` where the
+/// data could not be read or evaluated. The two are independent restrictions:
+/// either can provide a requirement, and neither can loosen the other.
+fn protection_sources(data: &Value, default_branch: &str) -> (Option<Provided>, Option<Provided>) {
     let missing = unreadable(data);
-    let details = json!({ "protection": prot, "rulesets": rulesets, "unreadable": missing });
-    let fix = Remediation::steps(&[
-        "Require status checks to pass before merging.",
-        "Require at least one approving review and dismiss stale reviews.",
-        "Disable force pushes and branch deletion on the default branch.",
-        "Leave the bypass list empty, and enable 'Do not allow bypassing the above settings'.",
-    ])
-    .verify(ONLINE);
-
-    // Classic protection and rulesets are independent restrictions: either can
-    // provide a requirement, and neither can loosen the other.
-    let classic = match prot {
+    let classic = match present(data.get("protection")) {
         Some(prot) => Some(Provided::from_protection(prot)),
         None if missing
             .iter()
@@ -596,22 +595,68 @@ fn check_branch_protection(ctx: &Context) -> Result {
         }
         None => Some(Provided::default()),
     };
-    let branch = data
-        .get("default_branch")
-        .and_then(Value::as_str)
-        .unwrap_or(&ctx.default_branch);
+    let rulesets = data
+        .get("rulesets")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
     let rules = if missing
         .iter()
         .any(|item| *item == "rulesets" || item.starts_with("ruleset "))
     {
         None
     } else {
-        Provided::from_rulesets(&rulesets, branch)
+        Provided::from_rulesets(&rulesets, default_branch)
     };
+    (classic, rules)
+}
+
+fn protection_details(data: &Value) -> Value {
+    json!({
+        "protection": data.get("protection"),
+        "rulesets": data.get("rulesets"),
+        "unreadable": unreadable(data),
+    })
+}
+
+fn offline_reason(data: &Value) -> &str {
+    data.get("reason")
+        .and_then(Value::as_str)
+        .unwrap_or("online checks not requested")
+}
+
+fn check_branch_protection(ctx: &Context) -> Result {
+    let cid = "branch-protection";
+    let data = &ctx.online;
+    if data.get("available").and_then(Value::as_bool) != Some(true) {
+        return Result::new(
+            cid,
+            UNKNOWN,
+            format!("Branch protection not verified ({}). Re-run with --online.", offline_reason(data)),
+        )
+        .details(json!({ "verify_command": "gh api repos/OWNER/REPO/rulesets" }))
+        .remediation(Remediation::steps(&[
+            "Re-run the audit with --online to read branch protection.",
+            "Require status checks and pull requests on the default branch, and block force pushes, deletion and bypasses.",
+        ])
+        .verify(ONLINE));
+    }
+
+    let branch = data
+        .get("default_branch")
+        .and_then(Value::as_str)
+        .unwrap_or(&ctx.default_branch);
+    let (classic, rules) = protection_sources(data, branch);
+    let fix = Remediation::steps(&[
+        "Require status checks to pass before merging, and require a pull request.",
+        "Disable force pushes and branch deletion on the default branch.",
+        "Leave the bypass list empty, and enable 'Do not allow bypassing the above settings'.",
+    ])
+    .verify(ONLINE);
 
     const REQUIREMENTS: [&str; 5] = [
         "no required status checks",
-        "no required approving review",
+        "changes can be pushed without a pull request",
         "force pushes allowed",
         "branch deletion allowed",
         "a bypass is granted",
@@ -628,9 +673,9 @@ fn check_branch_protection(ctx: &Context) -> Result {
         return Result::new(
             cid,
             PASS,
-            "Default branch requires status checks and an approving review.",
+            "Default branch requires status checks and a pull request, and cannot be force-pushed, deleted or bypassed.",
         )
-        .details(details);
+        .details(protection_details(data));
     }
     if classic.is_none() || rules.is_none() {
         return Result::new(
@@ -641,7 +686,7 @@ fn check_branch_protection(ctx: &Context) -> Result {
                 unmet.join("; ")
             ),
         )
-        .details(details)
+        .details(protection_details(data))
         .remediation(fix);
     }
     Result::new(
@@ -649,8 +694,152 @@ fn check_branch_protection(ctx: &Context) -> Result {
         FAIL,
         format!("Branch protection is incomplete: {}.", unmet.join("; ")),
     )
-    .details(details)
+    .details(protection_details(data))
     .remediation(fix)
+}
+
+/// The review count is a recommendation, not part of the bar: a solo
+/// maintainer cannot approve their own pull request.
+fn check_review_required(ctx: &Context) -> Result {
+    let cid = "review-required";
+    let data = &ctx.online;
+    let fix = Remediation::steps(&[
+        "Require at least one approving review before merging, and dismiss stale reviews.",
+        "Enable 'Require review from Code Owners' if CODEOWNERS exists.",
+        "A one-person repository cannot satisfy this: GitHub does not let an author approve their own pull request. Leave it as a recommendation there.",
+    ])
+    .verify(ONLINE);
+    if data.get("available").and_then(Value::as_bool) != Some(true) {
+        return Result::new(
+            cid,
+            UNKNOWN,
+            format!(
+                "Review requirement not verified ({}). Re-run with --online.",
+                offline_reason(data)
+            ),
+        )
+        .details(json!({ "verify_command": "gh api repos/OWNER/REPO/rulesets" }))
+        .remediation(fix);
+    }
+
+    let branch = data
+        .get("default_branch")
+        .and_then(Value::as_str)
+        .unwrap_or(&ctx.default_branch);
+    let (classic, rules) = protection_sources(data, branch);
+    if classic.as_ref().is_some_and(Provided::review)
+        || rules.as_ref().is_some_and(Provided::review)
+    {
+        return Result::new(
+            cid,
+            PASS,
+            "Pull requests need an approving review before they can merge.",
+        )
+        .details(protection_details(data));
+    }
+    if classic.is_none() || rules.is_none() {
+        return Result::new(
+            cid,
+            UNKNOWN,
+            "Review requirement is not fully determined: some data could not be read or evaluated.",
+        )
+        .details(protection_details(data))
+        .remediation(fix);
+    }
+    Result::new(cid, FAIL, "No approving review is required before merging.")
+        .details(protection_details(data))
+        .remediation(fix)
+}
+
+fn has_code_owner(ctx: &Context) -> bool {
+    CODEOWNER_PATHS
+        .iter()
+        .find(|path| ctx.has_file(path))
+        .is_some_and(|path| {
+            !codeowners_rules(&read_text(&ctx.root.join(path)).unwrap_or_default()).is_empty()
+        })
+}
+
+/// The highest rung of the review ladder the repository has reached. `None`
+/// when the online data cannot settle it.
+fn review_rung(
+    classic: &Option<Provided>,
+    rules: &Option<Provided>,
+    has_code_owner: bool,
+) -> Option<usize> {
+    let (classic, rules) = (classic.as_ref()?, rules.as_ref()?);
+    let any = |pick: fn(&Provided) -> bool| pick(classic) || pick(rules);
+    let approvals = classic.approvals.max(rules.approvals);
+    let mut rung = 0;
+    if any(|p| p.pull_request) && has_code_owner {
+        rung = 1;
+    }
+    if rung == 1 && approvals >= 1 && any(|p| p.dismiss_stale) && any(|p| p.code_owner_review) {
+        rung = 2;
+    }
+    if rung == 2 && approvals >= 2 && any(|p| p.last_push_approval) {
+        rung = 3;
+    }
+    Some(rung)
+}
+
+/// Where the repository sits on each ladder, and the rung its profile expects.
+pub fn ladders(ctx: &Context) -> Vec<Value> {
+    let profile = crate::grade::profile_name(&ctx.baseline);
+    let online = &ctx.online;
+    let branch = online
+        .get("default_branch")
+        .and_then(Value::as_str)
+        .unwrap_or(&ctx.default_branch);
+    let sources = protection_sources(online, branch);
+    let online_available = online.get("available").and_then(Value::as_bool) == Some(true);
+
+    crate::controls::LADDERS
+        .iter()
+        .map(|ladder| {
+            let current = match ladder.id {
+                "review" if online_available => {
+                    review_rung(&sources.0, &sources.1, has_code_owner(ctx))
+                }
+                _ => None,
+            };
+            let expected = crate::controls::profile(profile)
+                .and_then(|p| p.rungs.iter().find(|(id, _)| *id == ladder.id))
+                .map_or(1, |(_, rung)| *rung);
+            let rungs: Vec<Value> = ladder
+                .rungs
+                .iter()
+                .enumerate()
+                .map(|(i, rung)| {
+                    json!({
+                        "rung": i + 1,
+                        "level": rung.level,
+                        "who": rung.who,
+                        "needs": rung.needs,
+                        "recommendation": rung.recommendation,
+                    })
+                })
+                .collect();
+            let next = current
+                .and_then(|current| ladder.rungs.get(current))
+                .map(|rung| {
+                    json!({
+                        "level": rung.level,
+                        "who": rung.who,
+                        "recommendation": rung.recommendation,
+                    })
+                });
+            json!({
+                "id": ladder.id,
+                "title": ladder.title,
+                "profile": profile,
+                "expected": expected,
+                "current": current,
+                "rungs": rungs,
+                "next": next,
+            })
+        })
+        .collect()
 }
 
 fn is_sha_pinned(reference: &str) -> bool {
@@ -1787,6 +1976,7 @@ fn check_concurrency(ctx: &Context) -> Result {
 pub fn check(ctx: &Context, id: &'static str) -> Option<Result> {
     let result = match id {
         "branch-protection" => check_branch_protection(ctx),
+        "review-required" => check_review_required(ctx),
         "actions-pinned" => check_actions_pinned(ctx),
         "least-privilege" => check_least_privilege(ctx),
         "codeowners-gates" => check_codeowners(ctx),
@@ -1896,7 +2086,7 @@ pub fn check(ctx: &Context, id: &'static str) -> Option<Result> {
 mod tests {
     use super::*;
 
-    /// A ruleset with everything the bar asks for.
+    /// A ruleset with everything the bar asks for, and a review requirement.
     fn full_ruleset() -> Value {
         serde_json::json!({
             "enforcement": "active",
@@ -1912,16 +2102,35 @@ mod tests {
         })
     }
 
-    fn provided(rulesets: &[Value]) -> Option<[bool; 5]> {
-        Provided::from_rulesets(rulesets, "main").map(|p| p.requirements())
+    /// The bar's five requirements, then whether a review is required.
+    fn provided(rulesets: &[Value]) -> Option<([bool; 5], bool)> {
+        Provided::from_rulesets(rulesets, "main").map(|p| (p.requirements(), p.review()))
     }
 
     #[test]
     fn the_shipped_ruleset_meets_the_bar() {
         let ruleset: Value = serde_json::from_str(include_str!("../templates/github/ruleset.json"))
             .expect("valid JSON");
-        assert_eq!(provided(&[ruleset]), Some([true; 5]));
-        assert_eq!(provided(&[full_ruleset()]), Some([true; 5]));
+        assert_eq!(provided(&[ruleset]), Some(([true; 5], true)));
+        assert_eq!(provided(&[full_ruleset()]), Some(([true; 5], true)));
+    }
+
+    #[test]
+    fn zero_required_reviews_still_meets_the_bar() {
+        let mut solo = full_ruleset();
+        solo["rules"][2]["parameters"]["required_approving_review_count"] = serde_json::json!(0);
+        assert_eq!(provided(&[solo]), Some(([true; 5], false)));
+
+        let mut direct_pushes = full_ruleset();
+        direct_pushes["rules"] = serde_json::json!([
+            { "type": "deletion" },
+            { "type": "non_fast_forward" },
+            { "type": "required_status_checks", "parameters": { "required_status_checks": [{ "context": "x" }] } }
+        ]);
+        assert_eq!(
+            provided(&[direct_pushes]),
+            Some(([true, false, true, true, true], false))
+        );
     }
 
     #[test]
@@ -1933,14 +2142,21 @@ mod tests {
                 { "type": "required_status_checks", "parameters": { "required_status_checks": [] } }
             ]
         })];
-        assert_eq!(provided(&weak), Some([false, false, false, false, true]));
+        assert_eq!(
+            provided(&weak),
+            Some(([false, true, false, false, true], false))
+        );
 
+        // Nothing covering the branch means nothing granted as a bypass either.
         let disabled = vec![serde_json::json!({ "enforcement": "disabled", "rules": [] })];
         assert_eq!(
             provided(&disabled),
-            Some([false, false, false, false, true])
+            Some(([false, false, false, false, true], false))
         );
-        assert_eq!(provided(&[]), Some([false, false, false, false, true]));
+        assert_eq!(
+            provided(&[]),
+            Some(([false, false, false, false, true], false))
+        );
     }
 
     #[test]
@@ -1948,13 +2164,16 @@ mod tests {
         let mut ruleset = full_ruleset();
         ruleset["bypass_actors"] =
             serde_json::json!([{ "actor_type": "RepositoryAdmin", "bypass_mode": "always" }]);
-        assert_eq!(provided(&[ruleset]), Some([true, true, true, true, false]));
+        assert_eq!(
+            provided(&[ruleset]),
+            Some(([true, true, true, true, false], true))
+        );
 
         let mut unprotected = full_ruleset();
         unprotected["rules"] = serde_json::json!([{ "type": "pull_request", "parameters": { "required_approving_review_count": 1 } }]);
         assert_eq!(
             provided(&[unprotected]),
-            Some([false, true, false, false, true])
+            Some(([false, true, false, false, true], true))
         );
     }
 
@@ -1962,21 +2181,63 @@ mod tests {
     fn classic_protection_is_read_from_its_settings() {
         let strict = serde_json::json!({
             "required_status_checks": ["ci"],
+            "pull_request_required": true,
             "required_approving_review_count": 1,
             "allow_force_pushes": false,
             "allow_deletions": false,
             "enforce_admins": true
         });
-        assert_eq!(Provided::from_protection(&strict).requirements(), [true; 5]);
+        let provided = Provided::from_protection(&strict);
+        assert_eq!(provided.requirements(), [true; 5]);
+        assert!(provided.review());
 
         let lax = serde_json::json!({
             "required_status_checks": [],
+            "pull_request_required": false,
             "required_approving_review_count": 0,
             "allow_force_pushes": true,
             "allow_deletions": true,
             "enforce_admins": false
         });
-        assert_eq!(Provided::from_protection(&lax).requirements(), [false; 5]);
+        let provided = Provided::from_protection(&lax);
+        assert_eq!(provided.requirements(), [false; 5]);
+        assert!(!provided.review());
+    }
+
+    #[test]
+    fn the_review_ladder_counts_its_rungs() {
+        let solo = Provided {
+            pull_request: true,
+            ..Provided::default()
+        };
+        let team = Provided {
+            approvals: 1,
+            dismiss_stale: true,
+            code_owner_review: true,
+            ..solo
+        };
+        let hardened = Provided {
+            approvals: 2,
+            last_push_approval: true,
+            ..team
+        };
+        let nothing = Some(Provided::default());
+
+        assert_eq!(review_rung(&Some(solo), &nothing, true), Some(1));
+        assert_eq!(review_rung(&Some(solo), &nothing, false), Some(0));
+        assert_eq!(review_rung(&Some(team), &nothing, true), Some(2));
+        assert_eq!(review_rung(&Some(hardened), &nothing, true), Some(3));
+
+        // One approving review without the other settings is still the solo rung.
+        let half = Provided {
+            approvals: 1,
+            ..solo
+        };
+        assert_eq!(review_rung(&Some(half), &nothing, true), Some(1));
+
+        // Either source can lift a rung; an unreadable source leaves it open.
+        assert_eq!(review_rung(&nothing, &Some(team), true), Some(2));
+        assert_eq!(review_rung(&Some(team), &None, true), None);
     }
 
     #[test]
@@ -2010,27 +2271,29 @@ mod tests {
                 serde_json::json!({ "ref_name": { "include": include, "exclude": exclude } });
             provided(&[ruleset])
         };
+        let covering = Some(([true; 5], true));
+        let not_covering = Some(([false, false, false, false, true], false));
         assert_eq!(
             with(
                 serde_json::json!(["refs/heads/main"]),
                 serde_json::json!([])
             ),
-            Some([true; 5])
+            covering
         );
         assert_eq!(
             with(serde_json::json!(["~ALL"]), serde_json::json!([])),
-            Some([true; 5])
+            covering
         );
         assert_eq!(
             with(
                 serde_json::json!(["~ALL"]),
                 serde_json::json!(["refs/heads/main"])
             ),
-            Some([false, false, false, false, true])
+            not_covering
         );
         assert_eq!(
             with(serde_json::json!(["release/*"]), serde_json::json!([])),
-            Some([false, false, false, false, true])
+            not_covering
         );
         assert_eq!(
             with(

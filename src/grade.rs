@@ -58,26 +58,56 @@ fn is_expired(expires: &str) -> bool {
     crate::clock::days_from_civil(parts[0], parts[1], parts[2]) < crate::clock::days_since_epoch()
 }
 
+/// The profile the baseline declares, or the default. An unknown name falls
+/// back to the default rather than failing the audit.
+pub fn profile_name(baseline: &Value) -> &'static str {
+    baseline
+        .get("meta")
+        .and_then(|meta| meta.get("profile"))
+        .and_then(Value::as_str)
+        .and_then(crate::controls::profile)
+        .map_or(crate::controls::DEFAULT_PROFILE, |profile| profile.name)
+}
+
 /// The tier in effect for a control, plus the baseline record that changed it.
+/// The profile sets the default tier; an explicit override wins over it.
 pub fn effective_tier(control: &Control, baseline: &Value) -> (&'static str, Option<Value>) {
+    let name = profile_name(baseline);
+    let preset = crate::controls::profile(name)
+        .and_then(|profile| profile.tiers.iter().find(|(id, _)| *id == control.id))
+        .map(|(_, tier)| *tier);
+    let default_tier = preset.unwrap_or(control.tier);
+
     let Some(entry) = baseline
         .get("overrides")
         .and_then(Value::as_object)
-        .and_then(|o| o.get(control.id))
+        .and_then(|overrides| overrides.get(control.id))
     else {
-        return (control.tier, None);
+        let record = preset.map(|tier| {
+            json!({
+                "tier": tier,
+                "reason": format!("profile `{name}`"),
+                "profile": name,
+                "expires": Value::Null,
+                "expired": false,
+                "source": baseline.get("path"),
+            })
+        });
+        return (default_tier, record);
     };
+
     let tier: &'static str = match entry.get("tier").and_then(Value::as_str) {
         Some("required") => "required",
         Some("recommended") => "recommended",
         Some("advisory") => "advisory",
         Some("off") => "off",
-        _ => control.tier,
+        _ => default_tier,
     };
     let expires = entry.get("expires").and_then(Value::as_str);
     let record = json!({
         "tier": tier,
         "reason": entry.get("reason").and_then(Value::as_str).unwrap_or(""),
+        "profile": name,
         "expires": expires,
         "expired": expires.is_some_and(is_expired),
         "source": baseline.get("path"),
@@ -211,6 +241,47 @@ mod tests {
         assert!(is_expired("2000-01-01"));
         assert!(!is_expired("2999-01-01"));
         assert!(!is_expired("not a date"));
+    }
+
+    #[test]
+    fn the_profile_sets_the_default_tier() {
+        let control = CONTROLS
+            .iter()
+            .find(|c| c.id == "review-required")
+            .expect("control exists");
+        assert_eq!(effective_tier(control, &json!({})).0, "recommended");
+        assert_eq!(
+            effective_tier(control, &json!({ "meta": { "profile": "solo" } })).0,
+            "recommended"
+        );
+        assert_eq!(
+            effective_tier(control, &json!({ "meta": { "profile": "team" } })).0,
+            "required"
+        );
+        assert_eq!(
+            effective_tier(control, &json!({ "meta": { "profile": "hardened" } })).0,
+            "required"
+        );
+        assert_eq!(
+            effective_tier(control, &json!({ "meta": { "profile": "nonsense" } })).0,
+            "recommended"
+        );
+
+        // An explicit override still wins over the profile.
+        let overridden = json!({
+            "meta": { "profile": "team" },
+            "overrides": { "review-required": { "tier": "advisory", "reason": "pair programming" } }
+        });
+        assert_eq!(effective_tier(control, &overridden).0, "advisory");
+
+        let other = CONTROLS
+            .iter()
+            .find(|c| c.id == "lint-in-ci")
+            .expect("control exists");
+        assert_eq!(
+            effective_tier(other, &json!({ "meta": { "profile": "team" } })),
+            ("required", None)
+        );
     }
 
     #[test]

@@ -93,24 +93,145 @@
         ],
         "unreadable": []
       },
-      "enforced": "Nothing merges to the default branch without required status checks passing and at least one approving review, force pushes and deletion are blocked, and no bypass is granted.",
+      "enforced": "Nothing merges to the default branch without required status checks passing and a pull request, force pushes and deletion are blocked, and no bypass is granted.",
       "evidence": [],
       "how": "Online only: reads branch protection and rulesets through the GitHub API, including their settings and bypass lists. Reported as 'unknown' offline, with the exact command to verify.",
       "id": "branch-protection",
       "remediation": {
         "steps": [
-          "Require status checks to pass before merging.",
-          "Require at least one approving review and dismiss stale reviews.",
-          "Disable force pushes and branch deletion on the default branch.",
-          "Leave the bypass list empty, and enable 'Do not allow bypassing the above settings'."
+          "Enable branch protection (or a ruleset) on the default branch.",
+          "Require status checks to pass, require at least 1 approving review, and enable 'dismiss stale reviews'.",
+          "If CODEOWNERS exists, enable 'require review from Code Owners'.",
+          "Or import the shipped ruleset: Settings > Rules > Rulesets > New ruleset > Import a ruleset, with `goodbar template github/ruleset.json`.",
+          "Verify with: gh api repos/OWNER/REPO/rulesets"
+        ],
+        "template": "github/ruleset.json",
+        "verify": "goodbar audit . --online"
+      },
+      "status": "pass",
+      "summary": "Default branch requires status checks and a pull request, and cannot be force-pushed, deleted or bypassed.",
+      "tier": "required",
+      "title": "Default branch is protected with required checks and a required review",
+      "why": "Without this every other control is advisory. Agents have been observed disabling branch protection, and a merge script recording failed checks as passing; 71 of 263 merges (27%) at one company rested only on an approval a coding agent submitted through the lead's GitHub account (Manji, arXiv:2610.28683)."
+    },
+    {
+      "applies_to": [
+        "*"
+      ],
+      "category": "governance",
+      "citations": [
+        "Manji, arXiv:2610.28683",
+        "Zhong et al., arXiv:2510.20270"
+      ],
+      "details": {
+        "baseline_override": {
+          "expired": false,
+          "expires": null,
+          "profile": "solo",
+          "reason": "profile `solo`",
+          "source": null,
+          "tier": "recommended"
+        },
+        "protection": null,
+        "rulesets": [
+          {
+            "bypass_actors": [],
+            "conditions": {
+              "ref_name": {
+                "exclude": [],
+                "include": [
+                  "~DEFAULT_BRANCH"
+                ]
+              }
+            },
+            "enforcement": "active",
+            "name": "goodbar minimum bar",
+            "rules": [
+              {
+                "type": "deletion"
+              },
+              {
+                "type": "non_fast_forward"
+              },
+              {
+                "parameters": {
+                  "allowed_merge_methods": [
+                    "merge",
+                    "squash",
+                    "rebase"
+                  ],
+                  "dismiss_stale_reviews_on_push": true,
+                  "require_code_owner_review": true,
+                  "require_extra_approval_for_unattributed_changes": true,
+                  "require_last_push_approval": false,
+                  "required_approving_review_count": 0,
+                  "required_review_thread_resolution": false,
+                  "required_reviewers": []
+                },
+                "type": "pull_request"
+              },
+              {
+                "parameters": {
+                  "do_not_enforce_on_create": false,
+                  "required_status_checks": [
+                    {
+                      "context": "format, lint, build, test",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "dependency advisories and policy",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "Audit our own workflows",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "Dependency review",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "Secret scan",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "Semgrep",
+                      "integration_id": 15368
+                    },
+                    {
+                      "context": "Audit the gates",
+                      "integration_id": 15368
+                    }
+                  ],
+                  "strict_required_status_checks_policy": false
+                },
+                "type": "required_status_checks"
+              }
+            ],
+            "source": "tweedge/goodbar",
+            "source_type": "Repository",
+            "target": "branch"
+          }
+        ],
+        "unreadable": []
+      },
+      "enforced": "Pull requests need at least one approving review before they can merge.",
+      "evidence": [],
+      "how": "Online only: reads the review requirement from branch protection and from the active rulesets that cover the default branch.",
+      "id": "review-required",
+      "remediation": {
+        "steps": [
+          "Require at least one approving review before merging, and dismiss stale reviews.",
+          "Enable 'Require review from Code Owners' if CODEOWNERS exists.",
+          "A one-person repository cannot satisfy this: GitHub does not let an author approve their own pull request. Leave it as a recommendation there."
         ],
         "verify": "goodbar audit . --online"
       },
       "status": "fail",
-      "summary": "Branch protection is incomplete: no required approving review.",
-      "tier": "required",
-      "title": "Default branch is protected with required checks and a required review",
-      "why": "Without this every other control is advisory. Agents have been observed disabling branch protection, and a merge script recording failed checks as passing; 71 of 263 merges (27%) at one company rested only on an approval a coding agent submitted through the lead's GitHub account (Manji, arXiv:2610.28683)."
+      "summary": "No approving review is required before merging.",
+      "tier": "recommended",
+      "title": "Changes are approved by someone other than their author",
+      "why": "An approving review is the only gate with a second person in it, and the gate an agent cannot satisfy by itself: 71 of 263 merges (27%) at one company rested only on an approval a coding agent submitted through the lead's GitHub account (Manji, arXiv:2610.28683). It is also the one gate a solo maintainer cannot satisfy at all, because GitHub does not let an author approve their own pull request - so a one-person repository can only meet it with a second account, which is the pattern the evidence warns about. That is why the bar requires pull requests and leaves the review count as a recommendation: teams should require it."
     },
     {
       "applies_to": [
@@ -151,7 +272,9 @@
         "Benedetti, Verderame, Merlo, SCORED 2022, DOI 10.1145/3560835.3564554"
       ],
       "details": {
-        "notes": []
+        "notes": [
+          ".github/workflows/security.yml: job 'workflows' grants write (security-events) on a pull_request workflow"
+        ]
       },
       "enforced": "Each workflow declares a top-level `permissions:` block, never `write-all`, and no write scope is granted at workflow level on a pull-request-triggered workflow.",
       "evidence": [],
@@ -520,7 +643,7 @@
       "evidence": [
         {
           "file": ".github/workflows/security.yml",
-          "line": 81,
+          "line": 85,
           "text": "semgrep scan --config p/rust --error"
         }
       ],
@@ -561,7 +684,7 @@
       "evidence": [
         {
           "file": ".github/workflows/security.yml",
-          "line": 61,
+          "line": 65,
           "text": "- uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9"
         }
       ],
@@ -691,7 +814,7 @@
       "evidence": [
         {
           "file": ".github/workflows/security.yml",
-          "line": 26,
+          "line": 30,
           "text": "- uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2"
         }
       ],
@@ -1037,7 +1160,7 @@
       "why": "Code-comment inconsistencies are empirically common: 1.3 billion AST-level changes across 1,500 systems show which code changes leave comments stale (Wen et al., ICPC 2019, DOI 10.1109/ICPC.2019.00019)."
     }
   ],
-  "generated": "2026-12-13T21:10:10+00:00",
+  "generated": "2026-12-13T21:43:23+00:00",
   "grade": {
     "advisory": {
       "fail": 2,
@@ -1049,8 +1172,8 @@
     "categories": [
       {
         "id": "governance",
-        "required_fail": 1,
-        "required_pass": 3,
+        "required_fail": 0,
+        "required_pass": 4,
         "required_unknown": 0,
         "summary": "Controls that decide whether the other controls can be skipped, disabled, or satisfied by an agent acting on its own.",
         "title": "Gates an agent cannot bypass"
@@ -1096,21 +1219,58 @@
         "title": "Changes are reviewable and traceable"
       }
     ],
-    "letter": "B",
+    "letter": "A",
     "notes": [],
     "recommended": {
-      "fail": 1,
+      "fail": 2,
       "na": 1,
       "pass": 9,
       "unknown": 0
     },
     "required": {
-      "fail": 1,
+      "fail": 0,
       "na": 0,
-      "pass": 14,
+      "pass": 15,
       "unknown": 0
     }
   },
+  "ladders": [
+    {
+      "current": 1,
+      "expected": 1,
+      "id": "review",
+      "next": {
+        "level": "team",
+        "recommendation": "When a second person contributes, raise the bar: require one approving review, dismiss stale reviews, and require review from code owners.",
+        "who": "two or more contributors"
+      },
+      "profile": "solo",
+      "rungs": [
+        {
+          "level": "solo",
+          "needs": "pull requests and status checks are required, and a code owner is named for the gates and the tests",
+          "recommendation": "Stay here while you are the only maintainer: keep required_approving_review_count at 0 in GitHub, and keep a code owner on .github/ and the tests so changes to the gates are visible in the diff. GitHub cannot record your review of your own pull request.",
+          "rung": 1,
+          "who": "one maintainer"
+        },
+        {
+          "level": "team",
+          "needs": "one approving review, stale reviews dismissed, review from code owners required",
+          "recommendation": "When a second person contributes, raise the bar: require one approving review, dismiss stale reviews, and require review from code owners.",
+          "rung": 2,
+          "who": "two or more contributors"
+        },
+        {
+          "level": "hardened",
+          "needs": "two approving reviews, stale reviews dismissed, code owner review, and approval of the most recent push",
+          "recommendation": "For regulated or high-risk work: require two approvals and approval of the most recent push.",
+          "rung": 3,
+          "who": "regulated or high-risk repositories"
+        }
+      ],
+      "title": "Review and ownership"
+    }
+  ],
   "not_enforced": [
     {
       "citations": [
@@ -1190,6 +1350,7 @@
       "reason": "Rules in AGENTS.md treated as enforcement"
     }
   ],
+  "profile": "solo",
   "repo": {
     "default_branch": "main",
     "name": "lowbar",

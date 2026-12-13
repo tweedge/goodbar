@@ -122,6 +122,8 @@ pub fn audit_json(ctx: &Context, checked: &[Checked], grade: &Grade, generated: 
             "workflows": ctx.workflows.iter().map(|w| Value::from(w.path.clone())).collect::<Vec<_>>(),
         },
         "baseline": ctx.baseline,
+        "profile": crate::grade::profile_name(&ctx.baseline),
+        "ladders": crate::checks::ladders(ctx),
         "grade": {
             "letter": grade.letter,
             "at_bar": grade.at_bar,
@@ -218,6 +220,72 @@ pub fn render_markdown(ctx: &Context, checked: &[Checked], grade: &Grade) -> Str
             "{heading}\n\n{}\n",
             table(&["Control", "Status", "Summary"], &rows)
         ));
+    }
+
+    for ladder in crate::checks::ladders(ctx) {
+        out.push_str("## Ladders\n\n");
+        let title = ladder["title"].as_str().unwrap_or("");
+        let rungs = ladder["rungs"].as_array().map_or(&[][..], Vec::as_slice);
+        let expected = ladder["expected"].as_u64().unwrap_or(1);
+        let profile = ladder["profile"].as_str().unwrap_or("");
+        let current = ladder["current"].as_u64();
+        let level = |rung: u64| {
+            rungs
+                .get(rung as usize - 1)
+                .and_then(|r| r["level"].as_str())
+                .unwrap_or("?")
+                .to_string()
+        };
+        let position = match current {
+            Some(current) => {
+                let verdict = if current >= expected {
+                    "at or above the rung your profile expects"
+                } else {
+                    "below the rung your profile expects"
+                };
+                format!(
+                    "rung {current} of {} ({}), {verdict}",
+                    rungs.len(),
+                    level(current)
+                )
+            }
+            None => "not determined (needs --online with a token that can read branch protection)"
+                .to_string(),
+        };
+        out.push_str(&format!("### {title}: {position}\n\n"));
+        out.push_str(&format!(
+            "Profile `{profile}` expects rung {expected} ({}).\n\n",
+            level(expected)
+        ));
+        let rows: Vec<Vec<String>> = rungs
+            .iter()
+            .map(|rung| {
+                let number = rung["rung"].as_u64().unwrap_or(0);
+                let status = match current {
+                    Some(current) if current == number => "you are here",
+                    _ if number == expected => "your profile",
+                    _ => "",
+                };
+                vec![
+                    format!("{number} {}", rung["level"].as_str().unwrap_or("")),
+                    rung["who"].as_str().unwrap_or("").to_string(),
+                    rung["needs"].as_str().unwrap_or("").to_string(),
+                    status.to_string(),
+                ]
+            })
+            .collect();
+        out.push_str(&table(
+            &["Rung", "Who it is for", "What it needs", "Status"],
+            &rows,
+        ));
+        if let Some(next) = ladder["next"].as_object() {
+            out.push_str(&format!(
+                "\nNext rung, **{}**: {}\n",
+                next["level"].as_str().unwrap_or(""),
+                next["recommendation"].as_str().unwrap_or("")
+            ));
+        }
+        out.push('\n');
     }
 
     out.push_str("## Categories\n\n");

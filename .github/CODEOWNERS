@@ -13,7 +13,6 @@
 /.github/               @tweedge
 /action.yml             @tweedge
 /Dockerfile             @tweedge
-/Dockerfile.gh          @tweedge
 /scripts/               @tweedge
 /deny.toml              @tweedge
 /Cargo.toml             @tweedge

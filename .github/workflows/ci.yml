@@ -42,6 +42,19 @@ jobs:
       - name: Test
         run: cargo test --locked --all-targets
 
+  image:
+    name: container image builds
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      # The image is built here, not only at release time, so the musl build of
+      # the TLS stack is exercised on every change.
+      - name: Build the scratch image
+        run: docker build --tag goodbar:ci .
+
   supply-chain:
     name: dependency advisories and policy
     runs-on: ubuntu-latest

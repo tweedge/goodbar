@@ -38,14 +38,16 @@ jobs:
           tar -xzf goodbar.tar.gz goodbar
           sudo install -m 0755 goodbar /usr/local/bin/goodbar
 
-      # --online reads branch protection and secret scanning through the
-      # GitHub CLI; without it those controls are reported as unknown.
+      # The online checks (branch protection, review requirement, platform
+      # secret scanning) run because the origin is GitHub. Pass --offline to
+      # keep the audit offline; without a token that can read branch
+      # protection they are reported as unknown.
       - name: Audit
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: goodbar audit . --online --fail-under B
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: goodbar audit . --fail-under B
 
       - name: Verify the committed audit has not drifted
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: goodbar verify . --online
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: goodbar verify .

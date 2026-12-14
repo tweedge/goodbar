@@ -697,7 +697,7 @@ fn serves(tool: &Tool, language: &str) -> bool {
 pub fn tools_for_language(language: Option<&str>) -> Vec<&'static Tool> {
     TOOLS
         .iter()
-        .filter(|t| language.map_or(true, |l| serves(t, l)))
+        .filter(|t| language.is_none_or(|l| serves(t, l)))
         .collect()
 }
 

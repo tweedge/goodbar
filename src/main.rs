@@ -9,6 +9,7 @@ mod clock;
 mod controls;
 mod detect;
 mod grade;
+mod http;
 mod model;
 mod online;
 mod registry;
@@ -37,7 +38,8 @@ COMMANDS:
     template [name]  Print a shipped template (see --list)
 
 AUDIT OPTIONS:
-    --online                 Also read repository settings via the GitHub CLI
+    --online                 Read the GitHub API even when the origin is not GitHub
+    --offline                Never use the network
     --baseline <file>        Use this baseline file instead of .goodbar/baseline.toml
     --json                   Print JSON instead of Markdown
     --write                  Write the audit to .goodbar/audit.json
@@ -46,7 +48,7 @@ AUDIT OPTIONS:
     --github-output <file>   Append grade=, at_bar= and report= to a GitHub Actions output file
 
 VERIFY OPTIONS:
-    --online, --baseline <file>
+    --online, --offline, --baseline <file>
 
 LIST OPTIONS:
     --json, --language <lang>
@@ -152,12 +154,33 @@ fn usage_error(message: &str) -> i32 {
     2
 }
 
+/// When to read the GitHub API: by default, when the origin is GitHub.
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Auto,
+    Online,
+    Offline,
+}
+
+fn mode(cli: &Cli) -> Result<Mode, String> {
+    match (cli.has("--online"), cli.has("--offline")) {
+        (true, true) => Err("--online and --offline cannot be combined".to_string()),
+        (true, false) => Ok(Mode::Online),
+        (false, true) => Ok(Mode::Offline),
+        (false, false) => Ok(Mode::Auto),
+    }
+}
+
 /// Build the context and run every control.
-fn analyse(root: &Path, baseline: Option<&str>, online: bool) -> (Context, Vec<Checked>, Grade) {
+fn analyse(root: &Path, baseline: Option<&str>, mode: Mode) -> (Context, Vec<Checked>, Grade) {
     let mut ctx = detect::build_context(root);
     ctx.baseline = grade::load_baseline(&ctx.root, baseline);
-    if online {
-        ctx.online = online::collect(&ctx);
+    let github = ctx
+        .remote
+        .as_deref()
+        .is_some_and(|remote| detect::owner_repo(remote).is_some());
+    if mode == Mode::Online || (mode == Mode::Auto && github) {
+        ctx.online = online::collect(&ctx, mode == Mode::Online);
     }
     let checked = grade::run_checks(&ctx);
     let grade = grade::grade(&checked);
@@ -172,6 +195,7 @@ fn at_least(letter: &str, threshold: &str) -> bool {
 fn audit(args: &[String]) -> i32 {
     let allowed = [
         "--online",
+        "--offline",
         "--baseline",
         "--json",
         "--write",
@@ -179,8 +203,8 @@ fn audit(args: &[String]) -> i32 {
         "--fail-under",
         "--github-output",
     ];
-    let cli = match Cli::parse(args, &allowed) {
-        Ok(cli) => cli,
+    let (mode, cli) = match Cli::parse(args, &allowed).and_then(|cli| Ok((mode(&cli)?, cli))) {
+        Ok(parsed) => parsed,
         Err(message) => return usage_error(&message),
     };
     let root = Path::new(cli.positional.first().map_or(".", String::as_str));
@@ -188,7 +212,7 @@ fn audit(args: &[String]) -> i32 {
         return usage_error(&format!("not a directory: {}", root.display()));
     }
 
-    let (ctx, checked, grade) = analyse(root, cli.value("--baseline"), cli.has("--online"));
+    let (ctx, checked, grade) = analyse(root, cli.value("--baseline"), mode);
     let json = report::audit_json(&ctx, &checked, &grade, &clock::now_iso());
     let text = if cli.has("--json") {
         format!("{}\n", json)
@@ -261,8 +285,10 @@ fn drift(old: Option<&str>, new: &str) -> Option<&'static str> {
 }
 
 fn verify(args: &[String]) -> i32 {
-    let cli = match Cli::parse(args, &["--online", "--baseline"]) {
-        Ok(cli) => cli,
+    let (mode, cli) = match Cli::parse(args, &["--online", "--offline", "--baseline"])
+        .and_then(|cli| Ok((mode(&cli)?, cli)))
+    {
+        Ok(parsed) => parsed,
         Err(message) => return usage_error(&message),
     };
     let root = Path::new(cli.positional.first().map_or(".", String::as_str));
@@ -270,7 +296,7 @@ fn verify(args: &[String]) -> i32 {
         return usage_error(&format!("not a directory: {}", root.display()));
     }
 
-    let (ctx, checked, grade) = analyse(root, cli.value("--baseline"), cli.has("--online"));
+    let (ctx, checked, grade) = analyse(root, cli.value("--baseline"), mode);
     let Some(committed) = text::read_text(&ctx.root.join(".goodbar/audit.json")) else {
         println!("No committed audit at .goodbar/audit.json; run `goodbar audit . --write`.");
         return 1;
@@ -357,9 +383,8 @@ fn list_tools(args: &[String], gaps_only: bool) -> i32 {
             .iter()
             .filter(|t| {
                 t.gap
-                    && language.map_or(true, |l| {
-                        t.languages.contains(&"*") || t.languages.contains(&l)
-                    })
+                    && language
+                        .is_none_or(|l| t.languages.contains(&"*") || t.languages.contains(&l))
             })
             .collect()
     } else {

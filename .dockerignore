@@ -10,4 +10,3 @@ tests
 /action.yml
 /deny.toml
 /Dockerfile
-/Dockerfile.gh

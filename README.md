@@ -26,11 +26,11 @@ Everything goodbar checks is static. The dynamic checks (tests, builds, mutation
 
 ```bash
 goodbar audit .                             # Markdown report to stdout
-goodbar audit . --online                    # also read branch protection and secret scanning via gh
+goodbar audit . --offline                   # never use the network (online checks run by default on GitHub)
 goodbar audit . --json                      # machine-readable, for an agent
 goodbar audit . --write                     # write .goodbar/audit.json
 goodbar verify .                            # compare a fresh audit with the committed one
-goodbar audit . --online --fail-under B     # exit 1 below grade B (for CI)
+goodbar audit . --fail-under B              # exit 1 below grade B (for CI)
 ```
 
 Other commands:
@@ -64,7 +64,7 @@ sha256sum --check --ignore-missing SHA256SUMS
 tar -xzf goodbar.tar.gz goodbar
 ```
 
-**From source** (Rust 1.74 or newer; one dependency, `serde_json`):
+**From source** (Rust 1.85 or newer; three direct dependencies: `serde_json`, `ureq`, `rustls`):
 
 ```bash
 cargo install --locked --path .
@@ -76,7 +76,7 @@ cargo install --locked --path .
 docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/tweedge/goodbar:v0.1.0 audit .
 ```
 
-The `ghcr.io/tweedge/goodbar:v0.1.0-gh` image is distroless and adds the GitHub CLI and CA certificates, so `--online` works inside a container.
+The scratch image runs the online checks as it is: the TLS roots are compiled in.
 
 ## In CI
 
@@ -92,7 +92,6 @@ The action builds goodbar from the pinned commit, so no binary is downloaded:
 - uses: tweedge/goodbar@<commit-sha> # v0.1.0
   with:
     fail-under: B
-    online: "true"
     report: goodbar-report.md
 ```
 
@@ -132,7 +131,7 @@ The tool is half of a two-part system. The other half is an agent.
                agent runs the gates locally where it can
                           │
                           ▼
-  goodbar audit . --online  ──▶  all required controls pass?
+  goodbar audit .          ──▶  all required controls pass?
                           │
                           ▼
   goodbar audit . --write  ──▶  .goodbar/audit.json committed
@@ -237,7 +236,7 @@ Every "why" in goodbar cites a published source, with the exact reference. goodb
 | **D** | At least 50% pass |
 | **F** | Below that |
 
-"At the bar" means A or B. Controls that cannot be verified offline (branch protection, platform secret scanning) are reported as **unknown** and make the grade provisional - re-run with `--online` to resolve them. Per-category counts are in the report, so you can see which layer is weak rather than only the aggregate.
+"At the bar" means A or B. Controls that cannot be read from the repository (branch protection, the review requirement, platform secret scanning) are reported as **unknown** and make the grade provisional - run with a token that can read them, or accept the provisional grade. Per-category counts are in the report, so you can see which layer is weak rather than only the aggregate.
 
 ## Profiles and ladders
 
@@ -323,7 +322,7 @@ Copy with `goodbar template <name> --out <path>`; the templates are embedded in 
 - **Heuristics have edges.** `installer-integrity` detects that verification code exists, not that it is correct - a script can contain a `sha256sum -c` that never runs. `lint-scope-complete` reads path arguments from the lint invocation; unusual shell constructs can confuse it.
 - **Workflows are read line by line, not parsed as YAML.** The checks rely on ordinary indentation and key syntax; a workflow that is valid YAML but written unusually may be read as "not found" rather than as an error.
 - **Two CI platforms, four language families.** GitHub Actions and GitLab CI; Python, Rust, TypeScript/JavaScript, Shell. Go, C and Dockerfile are not covered.
-- **Online checks need `gh`.** Branch protection and platform secret scanning cannot be read from the repository, so they are `unknown` offline.
+- **Online checks read the GitHub API.** They run when the origin is GitHub, and `--offline` turns them off. Without a token they work on public repositories (60 requests an hour, a handful per audit); private repositories, classic branch protection and the platform's secret-scanning setting need `GITHUB_TOKEN` or `GH_TOKEN` with `Administration: read`. An endpoint that cannot be read leaves its control `unknown`, never failed. `GITHUB_API_URL` or `GH_HOST` selects a GitHub Enterprise instance.
 - **It grades the gates, not the code.** A repository can score B and still be wrong; the bar is about whether anything would notice.
 
 ## Release process
@@ -333,7 +332,7 @@ Releases are cut from `v*.*.*` tags by [`.github/workflows/release.yml`](.github
 - Five targets are built and tested (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`).
 - Every artifact gets SLSA build provenance through `actions/attest-build-provenance`, signed keyless with the workflow's OIDC identity.
 - `SHA256SUMS` is published and signed with cosign; `goodbar.sbom.spdx.json` is attached to the release.
-- Container images (`scratch`, and a distroless `-gh` variant) are pushed to GHCR and signed by digest.
+- The container image (`scratch`) is pushed to GHCR and signed by digest.
 
 Verify a download with `sha256sum --check SHA256SUMS`; verify the signature with `cosign verify-blob --bundle SHA256SUMS.bundle --certificate-identity-regexp 'https://github.com/tweedge/goodbar/.*' --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS`.
 
@@ -349,7 +348,8 @@ src/registry.rs    the tool registry, including gaps
 src/detect.rs      file index, languages, CI, line-level workflow reading
 src/grade.rs       baselines and grading
 src/report.rs      Markdown + JSON rendering
-src/online.rs      optional gh-backed checks
+src/online.rs      GitHub API: repository settings, protection, rulesets
+src/http.rs        the small HTTPS client
 src/text.rs        file reading, globs, command-position matching
 src/baseline.rs    the small TOML reader for baseline files
 templates/         drop-in CI, CODEOWNERS, PR template, baseline

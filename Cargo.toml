@@ -5,7 +5,7 @@ edition = "2021"
 description = "Static audit of a repository's quality gates, for use inside a software factory"
 license = "MIT"
 repository = "https://github.com/tweedge/goodbar"
-rust-version = "1.74"
+rust-version = "1.85"
 
 [[bin]]
 name = "goodbar"
@@ -13,6 +13,9 @@ path = "src/main.rs"
 
 [dependencies]
 serde_json = "1"
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+# TLS crypto provider: ring builds without cmake or a system TLS library.
+rustls = { version = "0.23", default-features = false, features = ["ring", "logging", "std", "tls12"] }
 
 [dev-dependencies]
 serde_json = "1"

@@ -16,7 +16,8 @@ RUN case "$TARGETARCH" in \
     && cp "target/$TARGET/release/goodbar" /goodbar
 
 # Runtime stage: scratch - the static binary and nothing else. No shell, no
-# package manager, no libc. Use the -gh image when the GitHub CLI is needed.
+# package manager, no libc, and no certificate store: the TLS roots the online
+# checks need are compiled into the binary.
 FROM scratch
 COPY --from=build /goodbar /goodbar
 USER 65532:65532

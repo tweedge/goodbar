@@ -13,7 +13,7 @@
         "protection": null,
         "rulesets": [
           {
-            "bypass_actors": [],
+            "bypass_actors": null,
             "conditions": {
               "ref_name": {
                 "exclude": [],
@@ -95,7 +95,9 @@
             "target": "branch"
           }
         ],
-        "unreadable": []
+        "unreadable": [
+          "branch protection for main"
+        ]
       },
       "enforced": "Nothing merges to the default branch without required status checks passing and a pull request, force pushes and deletion are blocked, and no bypass is granted.",
       "evidence": [],
@@ -141,7 +143,7 @@
         "protection": null,
         "rulesets": [
           {
-            "bypass_actors": [],
+            "bypass_actors": null,
             "conditions": {
               "ref_name": {
                 "exclude": [],
@@ -223,7 +225,9 @@
             "target": "branch"
           }
         ],
-        "unreadable": []
+        "unreadable": [
+          "branch protection for main"
+        ]
       },
       "enforced": "Pull requests need at least one approving review before they can merge.",
       "evidence": [],
@@ -237,8 +241,8 @@
         ],
         "verify": "goodbar audit . --online"
       },
-      "status": "fail",
-      "summary": "No approving review is required before merging.",
+      "status": "unknown",
+      "summary": "Review requirement is not fully determined: some data could not be read or evaluated.",
       "tier": "recommended",
       "title": "Changes are approved by someone other than their author",
       "why": "An approving review is the only gate with a second person in it, and the gate an agent cannot satisfy by itself: 71 of 263 merges (27%) at one company rested only on an approval a coding agent submitted through the lead's GitHub account (Manji, arXiv:2610.28683). It is also the one gate a solo maintainer cannot satisfy at all, because GitHub does not let an author approve their own pull request - so a one-person repository can only meet it with a second account, which is the pattern the evidence warns about. That is why the bar requires pull requests and leaves the review count as a recommendation: teams should require it."
@@ -267,7 +271,7 @@
         "verify": "goodbar audit ."
       },
       "status": "pass",
-      "summary": "All 33 action references are pinned to commit SHAs.",
+      "summary": "All 32 action references are pinned to commit SHAs.",
       "tier": "required",
       "title": "Third-party CI actions are pinned to a commit SHA",
       "why": "A mutable tag can be repointed at a compromised commit, and the action then runs with the workflow's token. Unpinned third-party actions are one of the weaknesses that workflow security scanners classify and compare (Fares, Gamage, Baudry, arXiv:2601.14455)."
@@ -560,7 +564,7 @@
       "evidence": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 64,
+          "line": 77,
           "text": "run: cargo deny check"
         }
       ],
@@ -687,8 +691,8 @@
         "Basak et al., ESEM 2023, DOI 10.1109/esem56168.2023.10304853"
       ],
       "details": {
-        "push_protection": "disabled",
-        "secret_scanning": "disabled"
+        "push_protection": null,
+        "secret_scanning": null
       },
       "enforced": "Platform secret scanning (ideally with push protection) is enabled, or a secret scanner runs in CI.",
       "evidence": [
@@ -731,12 +735,12 @@
       "evidence": [
         {
           "file": ".github/workflows/ci.yml",
-          "line": 61,
+          "line": 74,
           "text": "run: cargo audit --deny warnings"
         },
         {
           "file": ".github/workflows/ci.yml",
-          "line": 64,
+          "line": 77,
           "text": "run: cargo deny check"
         }
       ],
@@ -862,7 +866,7 @@
         {
           "file": ".github/workflows/release.yml",
           "line": 103,
-          "text": "- uses: anchore/sbom-action@d94f46e13c6c62f59525ac9a1e147a99dc0b9bf5 # v0.17.0"
+          "text": "- uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4"
         }
       ],
       "how": "Scans workflow command text and action references for SBOM generators.",
@@ -1170,7 +1174,7 @@
       "why": "Code-comment inconsistencies are empirically common: 1.3 billion AST-level changes across 1,500 systems show which code changes leave comments stale (Wen et al., ICPC 2019, DOI 10.1109/ICPC.2019.00019)."
     }
   ],
-  "generated": "2026-12-13T22:24:43+00:00",
+  "generated": "2026-12-13T23:01:16+00:00",
   "grade": {
     "advisory": {
       "fail": 2,
@@ -1232,10 +1236,10 @@
     "letter": "A",
     "notes": [],
     "recommended": {
-      "fail": 2,
+      "fail": 1,
       "na": 1,
       "pass": 9,
-      "unknown": 0
+      "unknown": 1
     },
     "required": {
       "fail": 0,
@@ -1246,14 +1250,10 @@
   },
   "ladders": [
     {
-      "current": 1,
+      "current": null,
       "expected": 1,
       "id": "review",
-      "next": {
-        "level": "team",
-        "recommendation": "When a second person contributes, raise the bar: require one approving review, dismiss stale reviews, and require review from code owners.",
-        "who": "two or more contributors"
-      },
+      "next": null,
       "profile": "solo",
       "rungs": [
         {

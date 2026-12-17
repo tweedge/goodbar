@@ -202,6 +202,8 @@ pub fn resolve(
     })
 }
 
+const MAX_LOOKUPS: usize = 128;
+
 fn resolve_cached(
     base: &str,
     token: Option<&str>,
@@ -213,10 +215,17 @@ fn resolve_cached(
         return None;
     }
     let key = format!("{repo}|{}", comment.unwrap_or(""));
-    cache
-        .entry(key)
-        .or_insert_with(|| resolve(base, token, repo, comment))
-        .clone()
+    if cache.contains_key(&key) {
+        return cache.get(&key).cloned().flatten();
+    }
+    // Bound total lookups against untrusted workflow content, including
+    // many distinct comments pointing at one repository.
+    if cache.len() >= MAX_LOOKUPS {
+        return None;
+    }
+    let resolved = resolve(base, token, repo, comment);
+    cache.insert(key, resolved.clone());
+    resolved
 }
 
 /// Rewrite every action pin in `text` using `lookup`. Returns the new text
@@ -319,7 +328,9 @@ pub fn packaged_lookup(
         if let Some(found) = packaged.get(&format!("{repo}|{comment}")) {
             return Some(found.clone());
         }
-        if version_like(comment) {
+        // A moving channel (stable, nightly) must not become a release tag;
+        // an older semantic version can advance to the packaged release.
+        if version_like(comment) && semver(comment).is_none() {
             return None;
         }
     }
@@ -589,5 +600,7 @@ mod tests {
         let packaged = packaged_versions();
         assert!(packaged_lookup(&packaged, "dtolnay/rust-toolchain", Some("nightly")).is_none());
         assert!(packaged_lookup(&packaged, "dtolnay/rust-toolchain", Some("stable")).is_some());
+        // An older release pin can advance to the packaged release.
+        assert!(packaged_lookup(&packaged, "actions/checkout", Some("v5.1.0")).is_some());
     }
 }

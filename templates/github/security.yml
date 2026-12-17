@@ -18,6 +18,10 @@ jobs:
   workflows:
     name: Audit our own workflows
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # zizmor uploads its findings to the repository's security tab.
+      security-events: write
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -25,8 +29,12 @@ jobs:
 
       - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
+          version: 1.33.1
           min-severity: medium
           min-confidence: medium
+          # Fork and Dependabot PRs get a read-only token, so skip the SARIF
+          # upload there rather than failing the required check.
+          advanced-security: ${{ github.event_name != 'pull_request' }}
 
   dependencies:
     name: Dependency review

@@ -380,7 +380,7 @@ fn templates_are_embedded() {
     assert_eq!(code, 0);
     assert!(stdout.contains("github/ci-rust.yml"), "{stdout}");
 
-    let (code, stdout, _) = goodbar(&["template", "github/ci-rust.yml"]);
+    let (code, stdout, _) = goodbar(&["template", "github/ci-rust.yml", "--offline"]);
     assert_eq!(code, 0);
     assert!(stdout.contains("cargo clippy"), "{stdout}");
 
@@ -396,7 +396,7 @@ fn templates_are_embedded() {
 
 #[test]
 fn templates_pin_their_toolchains_and_tools() {
-    let (code, stdout, _) = goodbar(&["template", "github/ci-rust.yml"]);
+    let (code, stdout, _) = goodbar(&["template", "github/ci-rust.yml", "--offline"]);
     assert_eq!(code, 0);
     assert!(
         stdout.contains("toolchain: stable"),
@@ -407,27 +407,27 @@ fn templates_pin_their_toolchains_and_tools() {
         "clippy should honor the lockfile: {stdout}"
     );
 
-    let (code, stdout, _) = goodbar(&["template", "github/security.yml"]);
+    let (code, stdout, _) = goodbar(&["template", "github/security.yml", "--offline"]);
     assert_eq!(code, 0);
     assert!(
         stdout.contains("advanced-security: ${{ github.event_name != 'pull_request' }}"),
         "SARIF upload must be skipped on pull requests: {stdout}"
     );
-    let (code, stdout, _) = goodbar(&["template", "github/ci-python.yml"]);
+    let (code, stdout, _) = goodbar(&["template", "github/ci-python.yml", "--offline"]);
     assert_eq!(code, 0);
     assert!(
         stdout.contains("pip=="),
         "Python tooling should be pinned: {stdout}"
     );
 
-    let (code, stdout, _) = goodbar(&["template", "gitlab/security.yml"]);
+    let (code, stdout, _) = goodbar(&["template", "gitlab/security.yml", "--offline"]);
     assert_eq!(code, 0);
     assert!(
         stdout.contains("semgrep==") && stdout.contains("pip=="),
         "Python tools should be pinned: {stdout}"
     );
 
-    let (code, stdout, _) = goodbar(&["template", "CODEOWNERS"]);
+    let (code, stdout, _) = goodbar(&["template", "CODEOWNERS", "--offline"]);
     assert_eq!(code, 0);
     assert!(
         stdout.lines().any(|l| l.starts_with("* ")),

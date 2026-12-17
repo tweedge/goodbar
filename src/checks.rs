@@ -915,10 +915,13 @@ fn check_actions_current(ctx: &Context) -> Result {
             UNKNOWN,
             "Action versions need --online: `goodbar audit . --online` reads the latest releases from the GitHub API.",
         )
-        .remediation(Remediation::steps(&[
-            "Run `goodbar audit . --online` to check for newer action releases.",
-            "Run `goodbar update .` to rewrite every action pin to its latest commit.",
-        ]));
+        .remediation(
+            Remediation::steps(&[
+                "Run `goodbar audit . --online` to check for newer action releases.",
+                "Run `goodbar update .` to rewrite every action pin to its latest commit.",
+            ])
+            .verify(ONLINE),
+        );
     };
     let mut outdated = Vec::new();
     let mut unknown = 0usize;
@@ -931,6 +934,11 @@ fn check_actions_current(ctx: &Context) -> Result {
             let Some((repo, subpath, _)) = crate::actions::split_uses(reference) else {
                 continue;
             };
+            // Tag references are reported by `actions-pinned`; this control
+            // judges how fresh an immutable pin is.
+            if !is_sha_pinned(reference) {
+                continue;
+            }
             total += 1;
             let comment = crate::actions::pin_comment(line);
             let key = format!("{repo}|{}", comment.unwrap_or(""));

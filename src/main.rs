@@ -507,9 +507,15 @@ fn update(args: &[String]) -> i32 {
     let mut files = Vec::new();
     if let Ok(entries) = fs::read_dir(&workflows_dir) {
         for entry in entries.flatten() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
             let path = entry.path();
             let name = entry.file_name().to_string_lossy().into_owned();
-            if path.is_file() && (name.ends_with(".yml") || name.ends_with(".yaml")) {
+            if kind.is_file()
+                && !kind.is_symlink()
+                && (name.ends_with(".yml") || name.ends_with(".yaml"))
+            {
                 files.push(path);
             }
         }
@@ -522,18 +528,33 @@ fn update(args: &[String]) -> i32 {
     let packaged = actions::packaged_versions();
     let mut changed_files = Vec::new();
     let mut all_changes = Vec::new();
+    let mut unresolved: Vec<String> = Vec::new();
     for path in &files {
         let Some(text) = text::read_text(path) else {
             continue;
         };
         let (rewritten, changes) = if online {
-            actions::rewrite_text(
-                &text,
-                actions::online_lookup(&base, token.as_deref(), &mut cache),
-            )
+            let mut lookup = actions::online_lookup(&base, token.as_deref(), &mut cache);
+            actions::rewrite_text(&text, |repo, comment| {
+                let resolved = lookup(repo, comment);
+                if resolved.is_none() {
+                    unresolved.push(match comment {
+                        Some(comment) => format!("{repo}#{comment}"),
+                        None => repo.to_string(),
+                    });
+                }
+                resolved
+            })
         } else {
             actions::rewrite_text(&text, |repo, comment| {
-                actions::packaged_lookup(&packaged, repo, comment)
+                let resolved = actions::packaged_lookup(&packaged, repo, comment);
+                if resolved.is_none() {
+                    unresolved.push(match comment {
+                        Some(comment) => format!("{repo}#{comment}"),
+                        None => repo.to_string(),
+                    });
+                }
+                resolved
             })
         };
         if changes.is_empty() {
@@ -569,11 +590,24 @@ fn update(args: &[String]) -> i32 {
         all_changes.extend(entries);
         changed_files.push(rel);
     }
+    unresolved.sort();
+    unresolved.dedup();
     if cli.has("--json") {
         println!(
             "{}",
-            serde_json::json!({ "changed": changed_files, "updates": all_changes })
+            serde_json::json!({
+                "changed": changed_files,
+                "updates": all_changes,
+                "unresolved": unresolved,
+            })
         );
+    } else if !unresolved.is_empty() && changed_files.is_empty() {
+        eprintln!(
+            "Could not resolve {} action pin(s): {}",
+            unresolved.len(),
+            unresolved.join(", ")
+        );
+        return 1;
     } else if changed_files.is_empty() {
         println!("Every action pin is already current.");
     } else {
@@ -586,6 +620,14 @@ fn update(args: &[String]) -> i32 {
                 change["version"].as_str().unwrap_or("")
             );
         }
+    }
+    if !unresolved.is_empty() {
+        eprintln!(
+            "Could not resolve {} action pin(s): {}",
+            unresolved.len(),
+            unresolved.join(", ")
+        );
+        return 1;
     }
     0
 }

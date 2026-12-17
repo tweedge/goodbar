@@ -9,11 +9,32 @@ use serde_json::{json, Map, Value};
 use std::collections::BTreeMap;
 
 const TAG_PAGE: usize = 100;
+const MAX_TAG_PAGES: usize = 10;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Resolved {
     pub version: String,
     pub sha: String,
+}
+
+fn valid_segment(segment: &str) -> bool {
+    !segment.is_empty()
+        && segment
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+        && segment != "."
+        && segment != ".."
+}
+
+/// A ref or version comment safe to place in a URL path segment. No `..`,
+/// whitespace, or query/fragment characters.
+fn valid_ref(reference: &str) -> bool {
+    !reference.is_empty()
+        && reference.len() <= 100
+        && !reference.contains("..")
+        && reference
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c))
 }
 
 /// Split `owner/repo/path@ref` into its parts. Local paths and docker images
@@ -26,10 +47,16 @@ pub fn split_uses(reference: &str) -> Option<(String, String, String)> {
         return None;
     }
     let (name, reference) = reference.split_once('@')?;
+    if reference.is_empty() || reference.contains("..") || !valid_ref(reference) {
+        return None;
+    }
     let mut parts = name.split('/');
-    let owner = parts.next().filter(|p| !p.is_empty())?;
-    let repo = parts.next().filter(|p| !p.is_empty())?;
-    let rest: Vec<&str> = parts.filter(|p| !p.is_empty()).collect();
+    let owner = parts.next().filter(|p| valid_segment(p))?;
+    let repo = parts.next().filter(|p| valid_segment(p))?;
+    let rest: Vec<&str> = parts.filter(|p| valid_segment(p)).collect();
+    if rest.len() != name.split('/').count().saturating_sub(2) {
+        return None;
+    }
     let subpath = if rest.is_empty() {
         String::new()
     } else {
@@ -80,6 +107,9 @@ pub fn semver(tag: &str) -> Option<(u64, u64, u64)> {
 }
 
 fn commit_of(base: &str, token: Option<&str>, repo: &str, reference: &str) -> Option<String> {
+    if !valid_ref(reference) {
+        return None;
+    }
     match http::get(&format!("{base}/repos/{repo}/commits/{reference}"), token) {
         Api::Value(value) => value.get("sha").and_then(Value::as_str).map(str::to_string),
         _ => None,
@@ -98,50 +128,65 @@ pub fn resolve(
     if let Some(comment) = comment {
         let moving = version_like(comment) && semver(comment).is_none();
         if moving {
-            if let Some(sha) = commit_of(base, token, repo, comment) {
-                return Some(Resolved {
-                    version: comment.to_string(),
-                    sha,
-                });
-            }
-            // A prose comment or an unreadable ref name falls back to the
-            // repository's tags below.
+            // A moving ref (stable, nightly, a branch) must resolve to itself;
+            // substituting a release tag would silently change the channel.
+            return commit_of(base, token, repo, comment).map(|sha| Resolved {
+                version: comment.to_string(),
+                sha,
+            });
         }
     }
 
-    if let Api::Value(Value::Array(tags)) = http::get(
-        &format!("{base}/repos/{repo}/tags?per_page={TAG_PAGE}"),
-        token,
-    ) {
-        let mut best: Option<((u64, u64, u64), String, String)> = None;
-        for tag in &tags {
-            let Some(name) = tag.get("name").and_then(Value::as_str) else {
-                continue;
-            };
-            let Some(version) = semver(name) else {
-                continue;
-            };
-            let Some(sha) = tag
-                .get("commit")
-                .and_then(|c| c.get("sha"))
-                .and_then(Value::as_str)
-            else {
-                continue;
-            };
-            if best
-                .as_ref()
-                .is_none_or(|(current, _, _)| version > *current)
-            {
-                best = Some((version, name.to_string(), sha.to_string()));
+    let mut best: Option<((u64, u64, u64), String, String)> = None;
+    let mut saw_tags = false;
+    let mut readable = false;
+    for page in 1..=MAX_TAG_PAGES {
+        let url = format!("{base}/repos/{repo}/tags?per_page={TAG_PAGE}&page={page}");
+        match http::get(&url, token) {
+            Api::Value(Value::Array(tags)) => {
+                readable = true;
+                saw_tags = saw_tags || !tags.is_empty();
+                for tag in &tags {
+                    let Some(name) = tag.get("name").and_then(Value::as_str) else {
+                        continue;
+                    };
+                    let Some(version) = semver(name) else {
+                        continue;
+                    };
+                    let Some(sha) = tag
+                        .get("commit")
+                        .and_then(|c| c.get("sha"))
+                        .and_then(Value::as_str)
+                    else {
+                        continue;
+                    };
+                    if best
+                        .as_ref()
+                        .is_none_or(|(current, _, _)| version > *current)
+                    {
+                        best = Some((version, name.to_string(), sha.to_string()));
+                    }
+                }
+                if tags.len() < TAG_PAGE {
+                    break;
+                }
             }
-        }
-        if let Some((_, version, sha)) = best {
-            return Some(Resolved { version, sha });
+            // A failed or rate-limited lookup is not "no tags": refuse to
+            // guess a version rather than silently falling back to HEAD.
+            _ => return None,
         }
     }
+    if let Some((_, version, sha)) = best {
+        return Some(Resolved { version, sha });
+    }
+    if !readable || (saw_tags && best.is_none()) {
+        // Either the tags could not be read, or tags exist but none is a
+        // semantic version: do not silently rewrite to an arbitrary branch.
+        return None;
+    }
 
-    // No version tag (or the tag list was unreadable): follow the default
-    // branch so repositories without releases still advance.
+    // A repository with no tags at all: follow the default branch so actions
+    // without releases still advance.
     let branch = match http::get(&format!("{base}/repos/{repo}"), token) {
         Api::Value(repo) => repo
             .get("default_branch")
@@ -164,6 +209,9 @@ fn resolve_cached(
     repo: &str,
     comment: Option<&str>,
 ) -> Option<Resolved> {
+    if comment.is_some_and(|c| !valid_ref(c)) && comment.is_some_and(version_like) {
+        return None;
+    }
     let key = format!("{repo}|{}", comment.unwrap_or(""));
     cache
         .entry(key)
@@ -178,9 +226,13 @@ pub fn rewrite_text(
     mut lookup: impl FnMut(&str, Option<&str>) -> Option<Resolved>,
 ) -> (String, Vec<Change>) {
     let original_ended_with_newline = text.ends_with('\n');
+    let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
     let mut changes = Vec::new();
     let mut out = Vec::new();
-    for line in text.lines() {
+    for line in text
+        .lines()
+        .map(|line| line.strip_suffix('\r').unwrap_or(line))
+    {
         let Some(reference) = uses_reference(line) else {
             out.push(line.to_string());
             continue;
@@ -221,9 +273,9 @@ pub fn rewrite_text(
             out.push(line.to_string());
         }
     }
-    let mut text = out.join("\n");
+    let mut text = out.join(newline);
     if original_ended_with_newline {
-        text.push('\n');
+        text.push_str(newline);
     }
     (text, changes)
 }
@@ -267,6 +319,9 @@ pub fn packaged_lookup(
         if let Some(found) = packaged.get(&format!("{repo}|{comment}")) {
             return Some(found.clone());
         }
+        if version_like(comment) {
+            return None;
+        }
     }
     packaged
         .iter()
@@ -296,6 +351,7 @@ pub struct Change {
 pub fn collect_updates(base: &str, token: Option<&str>, workflows: &[Workflow]) -> Value {
     let mut cache: BTreeMap<String, Option<Resolved>> = BTreeMap::new();
     let mut entries = Map::new();
+    let mut seen_repos: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for workflow in workflows.iter().filter(|w| w.is_github()) {
         for line in workflow.raw.lines() {
             let Some(reference) = uses_reference(line) else {
@@ -309,6 +365,13 @@ pub fn collect_updates(base: &str, token: Option<&str>, workflows: &[Workflow]) 
             if entries.contains_key(&key) {
                 continue;
             }
+            // Bound work on untrusted workflow content: at most 64 distinct
+            // action repositories per audit.
+            if !seen_repos.contains(&repo) && seen_repos.len() >= 64 {
+                entries.insert(key, Value::Null);
+                continue;
+            }
+            seen_repos.insert(repo.clone());
             let resolved = resolve_cached(base, token, &mut cache, &repo, comment);
             let value = match resolved {
                 Some(resolved) => json!({
@@ -368,7 +431,7 @@ mod tests {
     #[test]
     fn picks_the_highest_semver_tag() {
         let (base, _) = serve(vec![route(
-            "/repos/actions/checkout/tags?per_page=100",
+            "/repos/actions/checkout/tags?per_page=100&page=1",
             json!([
                 { "name": "v7.0.1", "commit": { "sha": "new" } },
                 { "name": "v7.0.0", "commit": { "sha": "old" } },
@@ -396,7 +459,7 @@ mod tests {
     #[test]
     fn falls_back_to_the_default_branch_without_tags() {
         let (base, _) = serve(vec![
-            route("/repos/tweedge/goodbar/tags?per_page=100", json!([])),
+            route("/repos/tweedge/goodbar/tags?per_page=100&page=1", json!([])),
             route(
                 "/repos/tweedge/goodbar",
                 json!({ "default_branch": "trunk" }),
@@ -415,11 +478,11 @@ mod tests {
     fn rewrites_workflow_pins_preserving_subpaths() {
         let (base, _) = serve(vec![
             route(
-                "/repos/actions/checkout/tags?per_page=100",
+                "/repos/actions/checkout/tags?per_page=100&page=1",
                 json!([{ "name": "v7.0.1", "commit": { "sha": "1111111111111111111111111111111111111111" } }]),
             ),
             route(
-                "/repos/github/codeql-action/tags?per_page=100",
+                "/repos/github/codeql-action/tags?per_page=100&page=1",
                 json!([{ "name": "v4.39.7", "commit": { "sha": "2222222222222222222222222222222222222222" } }]),
             ),
         ]);
@@ -443,7 +506,7 @@ mod tests {
     #[test]
     fn collect_updates_reports_each_pin() {
         let (base, _) = serve(vec![route(
-            "/repos/actions/checkout/tags?per_page=100",
+            "/repos/actions/checkout/tags?per_page=100&page=1",
             json!([{ "name": "v7.0.1", "commit": { "sha": "new" } }]),
         )]);
         let workflow = Workflow {
@@ -462,5 +525,69 @@ mod tests {
             "v7.0.1"
         );
         assert_eq!(updates["actions/checkout|v5.1.0"]["latest_sha"], "new");
+    }
+    #[test]
+    fn rejects_unsafe_or_unversioned_lookups() {
+        assert!(split_uses("../../evil@abc").is_none());
+        assert!(split_uses("actions/checkout@").is_none());
+        assert!(split_uses("actions/checkout@..").is_none());
+        assert!(split_uses("actions/checkout@v1?x").is_none());
+        assert!(split_uses("actions/checkout@v1#frag").is_none());
+        assert_eq!(semver("v7.0.1"), Some((7, 0, 1)));
+    }
+
+    #[test]
+    fn tag_listing_reads_later_pages() {
+        let first: Vec<Value> = (0..100)
+            .map(|i| json!({"name": format!("v0.0.{i}"), "commit": {"sha": "old"}}))
+            .collect();
+        let (base, _) = serve(vec![
+            route(
+                "/repos/actions/checkout/tags?per_page=100&page=1",
+                Value::Array(first),
+            ),
+            route(
+                "/repos/actions/checkout/tags?per_page=100&page=2",
+                json!([{"name":"v9.0.0","commit":{"sha":"new"}}]),
+            ),
+        ]);
+        let resolved = resolve(&base, None, "actions/checkout", Some("v1.0.0")).expect("resolved");
+        assert_eq!(resolved.version, "v9.0.0");
+        assert_eq!(resolved.sha, "new");
+    }
+
+    #[test]
+    fn failed_tag_lookup_returns_none_instead_of_head() {
+        let (base, _) = serve(vec![(
+            "/repos/actions/checkout/tags?per_page=100&page=1".to_string(),
+            500,
+            "{}".to_string(),
+        )]);
+        assert!(resolve(&base, None, "actions/checkout", Some("v1.0.0")).is_none());
+    }
+
+    #[test]
+    fn rewrite_preserves_crlf_and_moving_channels() {
+        let packaged = packaged_versions();
+        let text = "      - uses: actions/checkout@old # v5.1.0\r\n      - uses: dtolnay/rust-toolchain@old # nightly\r\n";
+        let (out, _) = rewrite_text(text, |repo, comment| {
+            packaged_lookup(&packaged, repo, comment)
+        });
+        assert!(out.contains("\r\n"), "CRLF preserved");
+        assert_eq!(out.matches("doc: nightly").count(), 0);
+        // A packaged 'nightly' is not replaced with 'stable'.
+        assert!(
+            !out.contains("# stable\n      - uses: dtolnay/rust-toolchain"),
+            "{out}"
+        );
+        let (out, _) = rewrite_text(text, |_, _| None);
+        assert_eq!(out, text);
+    }
+
+    #[test]
+    fn packaged_lookup_rejects_a_different_channel() {
+        let packaged = packaged_versions();
+        assert!(packaged_lookup(&packaged, "dtolnay/rust-toolchain", Some("nightly")).is_none());
+        assert!(packaged_lookup(&packaged, "dtolnay/rust-toolchain", Some("stable")).is_some());
     }
 }

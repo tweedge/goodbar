@@ -395,6 +395,47 @@ fn templates_are_embedded() {
 }
 
 #[test]
+fn templates_pin_their_toolchains_and_tools() {
+    let (code, stdout, _) = goodbar(&["template", "github/ci-rust.yml"]);
+    assert_eq!(code, 0);
+    assert!(
+        stdout.contains("toolchain: stable"),
+        "pinned rust-toolchain needs an explicit toolchain input: {stdout}"
+    );
+    assert!(
+        stdout.contains("cargo clippy --locked"),
+        "clippy should honor the lockfile: {stdout}"
+    );
+
+    let (code, stdout, _) = goodbar(&["template", "github/security.yml"]);
+    assert_eq!(code, 0);
+    assert!(
+        stdout.contains("advanced-security: ${{ github.event_name != 'pull_request' }}"),
+        "SARIF upload must be skipped on pull requests: {stdout}"
+    );
+    let (code, stdout, _) = goodbar(&["template", "github/ci-python.yml"]);
+    assert_eq!(code, 0);
+    assert!(
+        stdout.contains("pip=="),
+        "Python tooling should be pinned: {stdout}"
+    );
+
+    let (code, stdout, _) = goodbar(&["template", "gitlab/security.yml"]);
+    assert_eq!(code, 0);
+    assert!(
+        stdout.contains("semgrep==") && stdout.contains("pip=="),
+        "Python tools should be pinned: {stdout}"
+    );
+
+    let (code, stdout, _) = goodbar(&["template", "CODEOWNERS"]);
+    assert_eq!(code, 0);
+    assert!(
+        stdout.lines().any(|l| l.starts_with("* ")),
+        "default owner must be recursive: {stdout}"
+    );
+}
+
+#[test]
 fn online_and_offline_cannot_be_combined() {
     let fixture = bare_repo();
     let (code, _, stderr) = goodbar(&["audit", fixture.path(), "--online", "--offline"]);

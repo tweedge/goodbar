@@ -5,8 +5,9 @@
 #
 # CODEOWNERS semantics: the last matching rule wins.
 
-# Default owner for everything.
-/*                       @tweedge
+# Default owner for everything (recursive; patterns with a slash only
+# match at that level).
+*                        @tweedge
 
 # The gates themselves: workflows, CI config, lint/security configuration, the
 # release pipeline and the container build.

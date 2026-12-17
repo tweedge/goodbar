@@ -29,8 +29,12 @@ jobs:
 
       - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
+          version: 1.33.1
           min-severity: medium
           min-confidence: medium
+          # Fork and Dependabot PRs get a read-only token, so skip the SARIF
+          # upload there rather than failing the required check.
+          advanced-security: ${{ github.event_name != 'pull_request' }}
 
       - name: Install actionlint
         run: |
@@ -80,6 +84,6 @@ jobs:
 
       - name: Install and run Semgrep
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install semgrep
+          python -m pip install --upgrade pip==26.3.1
+          python -m pip install semgrep==1.189.0
           semgrep scan --config p/rust --error

@@ -8,7 +8,7 @@
 .python-base:
   image: python:3.12
   before_script:
-    - python -m pip install --upgrade pip
+    - python -m pip install --upgrade pip==26.3.1
     - python -m pip install ruff mypy pytest pip-audit deptry
     - if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
     - if [ -f requirements-dev.txt ]; then python -m pip install -r requirements-dev.txt; fi

@@ -24,28 +24,12 @@ jobs:
         with:
           persist-credentials: false
 
-      # Install the released binary and verify its checksum before running it.
-      # Pin GOODBAR_VERSION to the release you trust; `latest` is a moving tag.
-      - name: Install goodbar
-        env:
-          GOODBAR_VERSION: v0.1.0
-        run: |
-          set -euo pipefail
-          base="https://github.com/tweedge/goodbar/releases/download/${GOODBAR_VERSION}"
-          curl -fsSL "${base}/goodbar-x86_64-unknown-linux-musl.tar.gz" -o goodbar.tar.gz
-          curl -fsSL "${base}/SHA256SUMS" -o SHA256SUMS
-          sha256sum --check --ignore-missing SHA256SUMS
-          tar -xzf goodbar.tar.gz goodbar
-          sudo install -m 0755 goodbar /usr/local/bin/goodbar
-
-      # The online checks (branch protection, review requirement, platform
-      # secret scanning) run because the origin is GitHub. Pass --offline to
-      # keep the audit offline; without a token that can read branch
-      # protection they are reported as unknown.
-      - name: Audit
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: goodbar audit . --fail-under B
+      # Use the action from a pinned commit: no binary is downloaded. The
+      # action runs the audit (online checks included, since the origin is
+      # GitHub) and installs goodbar on PATH for the verify step.
+      - uses: tweedge/goodbar@007cf3ef0c93cbf88915b96b49ec4b9e7c22125b
+        with:
+          fail-under: B
 
       - name: Verify the committed audit has not drifted
         env:

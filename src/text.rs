@@ -214,6 +214,23 @@ pub fn strip_yaml_key(line: &str) -> &str {
     line
 }
 
+/// The reference on a `uses:` line, without a trailing version comment.
+pub fn uses_reference(line: &str) -> Option<&str> {
+    let mut text = line.trim_start();
+    if let Some(rest) = text.strip_prefix('-') {
+        text = rest.trim_start();
+    }
+    let rest = text.strip_prefix("uses:")?;
+    Some(
+        rest.split('#')
+            .next()
+            .unwrap_or("")
+            .trim()
+            .trim_matches('\'')
+            .trim_matches('"'),
+    )
+}
+
 /// Best-effort path arguments from the line(s) invoking `tool`.
 ///
 /// Tokens that look like paths (contain `/`, or are `.` / `..`) and are not

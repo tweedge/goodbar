@@ -352,7 +352,7 @@ fn listing_commands_work() {
     let (code, stdout, _) = goodbar(&["controls", "--json"]);
     assert_eq!(code, 0);
     let controls: Value = serde_json::from_str(&stdout).expect("json");
-    assert_eq!(controls["controls"].as_array().expect("array").len(), 29);
+    assert_eq!(controls["controls"].as_array().expect("array").len(), 30);
 
     let (code, stdout, _) = goodbar(&["tools", "--language", "rust", "--json"]);
     assert_eq!(code, 0);
@@ -461,4 +461,95 @@ fn usage_errors_are_distinct_from_gate_failures() {
     let (code, stdout, _) = goodbar(&["--version"]);
     assert_eq!(code, 0);
     assert!(stdout.starts_with("goodbar "), "{stdout}");
+}
+
+#[test]
+fn actions_current_is_unknown_offline_and_rewrites_online() {
+    let fixture = wired_repo("actions-current");
+    let audit = audit_json(&fixture, &["--offline"]);
+    assert_eq!(status(&audit, "actions-current"), "unknown");
+
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind");
+    let port = listener.local_addr().expect("address").port();
+    std::thread::spawn(move || {
+        use std::io::{BufRead, BufReader, Write};
+        for stream in listener.incoming() {
+            let Ok(mut stream) = stream else { continue };
+            let Ok(cloned) = stream.try_clone() else {
+                continue;
+            };
+            let mut reader = BufReader::new(cloned);
+            let mut request = String::new();
+            loop {
+                let mut line = String::new();
+                if reader.read_line(&mut line).unwrap_or(0) == 0 || line == "\r\n" {
+                    break;
+                }
+                request.push_str(&line);
+            }
+            let path = request
+                .lines()
+                .next()
+                .and_then(|l| l.split_whitespace().nth(1))
+                .unwrap_or("");
+            let body = if path.starts_with("/repos/o/r") {
+                r#"{"default_branch":"main"}"#.to_string()
+            } else if path.starts_with("/repos/actions/checkout/tags") {
+                r#"[{"name":"v9.9.9","commit":{"sha":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}}]"#
+                    .to_string()
+            } else if path.contains("/rulesets") {
+                "[]".to_string()
+            } else {
+                "{\"message\":\"Not Found\"}".to_string()
+            };
+            let status = if body.contains("Not Found") { 404 } else { 200 };
+            let head = format!(
+                "HTTP/1.1 {status} Status\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                body.len()
+            );
+            let _ = stream.write_all(head.as_bytes());
+            let _ = stream.write_all(body.as_bytes());
+        }
+    });
+    let base = format!("http://127.0.0.1:{port}");
+    let out = Command::new(env!("CARGO_BIN_EXE_goodbar"))
+        .args(["audit", fixture.path(), "--json", "--online"])
+        .env("GITHUB_API_URL", &base)
+        .env_remove("GITHUB_TOKEN")
+        .env_remove("GH_TOKEN")
+        .output()
+        .expect("audit runs");
+    assert!(out.status.success());
+    let audit: Value = serde_json::from_slice(&out.stdout).expect("json");
+    assert_eq!(status(&audit, "actions-current"), "fail");
+
+    let out = Command::new(env!("CARGO_BIN_EXE_goodbar"))
+        .args(["update", fixture.path(), "--online", "--json"])
+        .env("GITHUB_API_URL", &base)
+        .env_remove("GITHUB_TOKEN")
+        .env_remove("GH_TOKEN")
+        .output()
+        .expect("update runs");
+    assert!(out.status.success());
+    let workflow = fs::read_to_string(fixture.root.join(".github/workflows/ci.yml")).expect("read");
+    assert!(
+        workflow.contains("actions/checkout@eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee # v9.9.9"),
+        "{workflow}"
+    );
+
+    let out = Command::new(env!("CARGO_BIN_EXE_goodbar"))
+        .args(["--version"])
+        .output()
+        .expect("version");
+    assert!(out.status.success());
+}
+
+#[test]
+fn template_offline_keeps_the_packaged_pins() {
+    let (code, stdout, _) = goodbar(&["template", "github/ci-rust.yml", "--offline"]);
+    assert_eq!(code, 0);
+    assert!(
+        stdout.contains("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1"),
+        "{stdout}"
+    );
 }

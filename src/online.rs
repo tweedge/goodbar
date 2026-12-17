@@ -24,7 +24,7 @@ pub fn api_base() -> String {
 
 /// The token to authenticate with, if the environment has one. Without a
 /// token the public API still answers for public repositories.
-fn token() -> Option<String> {
+pub fn token() -> Option<String> {
     ["GITHUB_TOKEN", "GH_TOKEN"]
         .iter()
         .find_map(|name| env::var(name).ok().filter(|value| !value.trim().is_empty()))
@@ -41,18 +41,23 @@ fn target(ctx: &Context, forced: bool) -> Option<String> {
     })
 }
 
-/// Repository settings, branch protection and rulesets. `available: false`
-/// when there is no GitHub repository to read.
+/// Repository settings, branch protection and rulesets, plus the newest
+/// release of every action pinned in the workflows. `available: false` when
+/// there is no GitHub repository to read.
 pub fn collect(ctx: &Context, forced: bool) -> Value {
+    let base = api_base();
+    let token = token();
+    let updates = crate::actions::collect_updates(&base, token.as_deref(), &ctx.workflows);
     let Some(owner_repo) = target(ctx, forced) else {
-        return json!({ "available": false, "reason": "no GitHub remote detected" });
+        return json!({
+            "available": false,
+            "reason": "no GitHub remote detected",
+            "actions": updates,
+        });
     };
-    collect_from(
-        &api_base(),
-        token().as_deref(),
-        &owner_repo,
-        &ctx.default_branch,
-    )
+    let mut data = collect_from(&base, token.as_deref(), &owner_repo, &ctx.default_branch);
+    data["actions"] = updates;
+    data
 }
 
 /// Where a ruleset's details live: repository rulesets under the repository,

@@ -229,6 +229,22 @@ pub static CONTROLS: &[Control] = &[
         .template("github/security.yml"),
     },
     Control {
+        id: "actions-current",
+        title: "Action pins are up to date",
+        category: "governance",
+        tier: "recommended",
+        enforced: "Every pinned action matches the newest release published by its repository.",
+        why: "A pinned SHA fixes one problem and creates another: the pin stops moving while security fixes keep landing, and 81.5% of projects keep outdated dependencies (Kula et al., EMSE 2018). Dependabot or Renovate covers the repository, but the templates goodbar copies are embedded in the binary and go stale silently.",
+        how: "Online only: reads the tags of each action repository from the GitHub API and compares the newest release with the pin and its version comment.",
+        citations: &["Kula et al., EMSE 2018"],
+        applies_to: GHA,
+        remediation: RemediationDef::steps(&[
+            "Run `goodbar update .` to rewrite each pin to the latest release's commit SHA.",
+            "Re-run `goodbar audit . --online` to confirm every pin is current.",
+        ])
+        .verify(ONLINE),
+    },
+    Control {
         id: "least-privilege",
         title: "Workflows declare explicit least-privilege permissions",
         category: "governance",

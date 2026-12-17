@@ -3,6 +3,7 @@
 //! Static by default: it reads configuration and files, executes nothing, and
 //! never modifies the repository it audits.
 
+mod actions;
 mod baseline;
 mod checks;
 mod clock;
@@ -36,6 +37,7 @@ COMMANDS:
     tools            List the tools an agent can wire in
     gaps             List capabilities no tool provides yet
     template [name]  Print a shipped template (see --list)
+    update [path]    Rewrite action pins to the latest releases (online by default)
 
 AUDIT OPTIONS:
     --online                 Read the GitHub API even when the origin is not GitHub
@@ -55,6 +57,12 @@ LIST OPTIONS:
 
 TEMPLATE OPTIONS:
     --list, --out <file>
+    --online                 Resolve action pins to the latest releases
+    --offline                Use the versions embedded in this binary
+
+UPDATE OPTIONS:
+    --online, --offline, --json
+    --out <file>             Write the rewritten files to a directory instead of in place
 
 EXIT CODES:
     0 success, 1 gate not met (grade below --fail-under, or audit drift), 2 usage error";
@@ -142,6 +150,7 @@ fn run(args: Vec<String>) -> i32 {
         "tools" => list_tools(&args[1..], false),
         "gaps" => list_tools(&args[1..], true),
         "template" => template(&args[1..]),
+        "update" => update(&args[1..]),
         other => {
             eprintln!("unknown command: {other}\n\n{USAGE}");
             2
@@ -414,11 +423,36 @@ fn list_tools(args: &[String], gaps_only: bool) -> i32 {
     0
 }
 
+fn refresh_template(content: &str, online: bool) -> String {
+    if online {
+        let mut cache = std::collections::BTreeMap::new();
+        let base = online::api_base();
+        let token = online::token();
+        actions::rewrite_text(
+            content,
+            actions::online_lookup(&base, token.as_deref(), &mut cache),
+        )
+        .0
+    } else {
+        let packaged = actions::packaged_versions();
+        actions::rewrite_text(content, |repo, comment| {
+            actions::packaged_lookup(&packaged, repo, comment)
+        })
+        .0
+    }
+}
+
 fn template(args: &[String]) -> i32 {
-    let cli = match Cli::parse(args, &["--list", "--out"]) {
+    let cli = match Cli::parse(args, &["--list", "--out", "--online", "--offline"]) {
         Ok(cli) => cli,
         Err(message) => return usage_error(&message),
     };
+    if cli.has("--online") && cli.has("--offline") {
+        return usage_error("--online and --offline cannot be combined");
+    }
+    // Latest releases are preferred by default; --offline uses the versions
+    // embedded in this binary.
+    let online_only = !cli.has("--offline");
     if cli.has("--list") || cli.positional.is_empty() {
         if cli.positional.is_empty() && !cli.has("--list") {
             return usage_error("template name required (try --list)");
@@ -442,8 +476,9 @@ fn template(args: &[String]) -> i32 {
         }
         return 2;
     };
+    let content = refresh_template(content, online_only).into_bytes();
     match cli.value("--out") {
-        Some(out) => match fs::write(out, content) {
+        Some(out) => match fs::write(out, &content) {
             Ok(()) => {
                 println!("wrote {out}");
                 0
@@ -451,10 +486,108 @@ fn template(args: &[String]) -> i32 {
             Err(error) => usage_error(&format!("could not write {out}: {error}")),
         },
         None => {
-            print!("{content}");
+            print!("{}", String::from_utf8_lossy(&content));
             0
         }
     }
+}
+
+fn update(args: &[String]) -> i32 {
+    let (mode, cli) = match Cli::parse(args, &["--online", "--offline", "--json", "--out"])
+        .and_then(|cli| Ok((mode(&cli)?, cli)))
+    {
+        Ok(parsed) => parsed,
+        Err(message) => return usage_error(&message),
+    };
+    let root = Path::new(cli.positional.first().map_or(".", String::as_str));
+    if !root.is_dir() {
+        return usage_error(&format!("not a directory: {}", root.display()));
+    }
+    let workflows_dir = root.join(".github/workflows");
+    let mut files = Vec::new();
+    if let Ok(entries) = fs::read_dir(&workflows_dir) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if path.is_file() && (name.ends_with(".yml") || name.ends_with(".yaml")) {
+                files.push(path);
+            }
+        }
+    }
+    files.sort();
+    let online = mode != Mode::Offline;
+    let mut cache = std::collections::BTreeMap::new();
+    let base = online::api_base();
+    let token = online::token();
+    let packaged = actions::packaged_versions();
+    let mut changed_files = Vec::new();
+    let mut all_changes = Vec::new();
+    for path in &files {
+        let Some(text) = text::read_text(path) else {
+            continue;
+        };
+        let (rewritten, changes) = if online {
+            actions::rewrite_text(
+                &text,
+                actions::online_lookup(&base, token.as_deref(), &mut cache),
+            )
+        } else {
+            actions::rewrite_text(&text, |repo, comment| {
+                actions::packaged_lookup(&packaged, repo, comment)
+            })
+        };
+        if changes.is_empty() {
+            continue;
+        }
+        let rel = path
+            .strip_prefix(root)
+            .map_or_else(|_| path.display().to_string(), |p| p.display().to_string());
+        if let Some(out) = cli.value("--out") {
+            let destination = Path::new(out).join(&rel);
+            if let Some(parent) = destination.parent() {
+                let _ = fs::create_dir_all(parent);
+            }
+            if let Err(error) = fs::write(&destination, &rewritten) {
+                eprintln!("could not write {}: {error}", destination.display());
+                return 2;
+            }
+        } else if let Err(error) = fs::write(path, &rewritten) {
+            eprintln!("could not write {rel}: {error}");
+            return 2;
+        }
+        let entries: Vec<Value> = changes
+            .iter()
+            .map(|change| {
+                serde_json::json!({
+                    "file": rel,
+                    "from": change.from,
+                    "to": change.to,
+                    "version": change.version,
+                })
+            })
+            .collect();
+        all_changes.extend(entries);
+        changed_files.push(rel);
+    }
+    if cli.has("--json") {
+        println!(
+            "{}",
+            serde_json::json!({ "changed": changed_files, "updates": all_changes })
+        );
+    } else if changed_files.is_empty() {
+        println!("Every action pin is already current.");
+    } else {
+        for change in &all_changes {
+            println!(
+                "{}: {} -> {} (# {})",
+                change["file"].as_str().unwrap_or(""),
+                change["from"].as_str().unwrap_or(""),
+                change["to"].as_str().unwrap_or(""),
+                change["version"].as_str().unwrap_or("")
+            );
+        }
+    }
+    0
 }
 
 #[cfg(test)]

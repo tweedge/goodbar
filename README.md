@@ -41,6 +41,7 @@ goodbar tools --language rust               # the tool registry for one language
 goodbar gaps                                # capabilities with no tool yet
 goodbar template --list                     # drop-in CI templates
 goodbar template github/ci-rust.yml --out .github/workflows/ci-rust.yml
+goodbar update .                            # rewrite action pins to the latest releases (online by default)
 ```
 
 Exit codes: `0` success, `1` gate not met (grade below `--fail-under`, or audit drift), `2` usage error.
@@ -85,7 +86,7 @@ The scratch image runs the online checks as it is: the TLS roots are compiled in
 The action builds goodbar from the pinned commit, so no binary is downloaded:
 
 ```yaml
-- uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
   with:
     persist-credentials: false
 
@@ -144,7 +145,7 @@ The committed audit is what makes the gates durable: if a later change weakens a
 
 ## What is enforced
 
-Six categories, 29 controls. **Required** controls are the bar; **recommended** controls are above it; **advisory** controls are reported and never graded. `goodbar controls --json` prints the full text of every control, including how it is detected and the remediation steps.
+Six categories, 30 controls. **Required** controls are the bar; **recommended** controls are above it; **advisory** controls are reported and never graded. `goodbar controls --json` prints the full text of every control, including how it is detected and the remediation steps.
 
 ### 1. Gates an agent cannot bypass
 
@@ -153,6 +154,7 @@ Six categories, 29 controls. **Required** controls are the bar; **recommended** 
 | `branch-protection` | required | Required status checks and a pull request on the default branch, no force pushes or deletion, and no bypass | Without it every other control is advisory. Agents have been observed disabling branch protection, and a merge script recording failed checks as passing (Manji, arXiv:2610.28683). |
 | `review-required` | recommended | Pull requests need at least one approving review | The only gate with a second person in it, and the one gate a solo maintainer cannot satisfy: GitHub does not let an author approve their own pull request. Teams should require it (Manji, arXiv:2610.28683). |
 | `actions-pinned` | required | Every `uses:` resolves to a commit SHA | A mutable tag can be repointed at a compromised commit, which then runs with the workflow's token (Fares, Gamage, Baudry, arXiv:2601.14455). |
+| `actions-current` | recommended | Online: every pin matches the newest release of its action | A pinned SHA goes stale while security fixes land; goodbar reads the action's tags and reports pins behind the latest release (Kula et al., EMSE 2018). |
 | `least-privilege` | required | Explicit top-level `permissions:`, never `write-all`, no workflow-level write on pull-request workflows | A broad token turns any compromised step into a supply-chain event; confidential data disclosure remains prevalent in GitHub Actions workflows (Huang & Lin, ICPC 2025). |
 | `codeowners-gates` | required | CODEOWNERS covers CI configuration and tests | The static proxy for test integrity: an agent with access to unit tests may delete failing tests rather than fix the bug (Zhong et al., arXiv:2510.20270), and 32.67% of successful SWE-bench patches involve cheating or leakage (Aleithan et al., arXiv:2410.06992). |
 | `audit-committed` | recommended | `.goodbar/audit.json` exists and has not drifted | Gates erode silently; a committed audit makes erosion a diff. |
@@ -299,7 +301,7 @@ templates/
   baseline.toml               the default bar
 ```
 
-Copy with `goodbar template <name> --out <path>`; the templates are embedded in the binary.
+Copy with `goodbar template <name> --out <path>`; the templates are embedded in the binary. By default the action pins in a copied template are refreshed to the latest releases from the GitHub API when the network is available; pass `--offline` to use the versions packaged in the binary. `goodbar update .` rewrites the action pins in an existing repository's workflows to the latest releases (online by default, `--offline` uses the packaged versions).
 
 ## Tool registry
 

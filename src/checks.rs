@@ -7,7 +7,7 @@ use crate::detect::{basename, shebang_scripts, suffixes};
 use crate::model::{Context, Evidence, Remediation, Result, Workflow, FAIL, NA, PASS, UNKNOWN};
 use crate::text::{
     command_mentions, extract_args, find_line, find_line_containing, find_line_starting, find_word,
-    glob_match, has_tokens, has_word, is_word, read_text, squeeze, strip_yaml_key,
+    glob_match, has_tokens, has_word, is_word, read_text, squeeze, strip_yaml_key, uses_reference,
 };
 use serde_json::{json, Value};
 
@@ -190,23 +190,6 @@ impl Hit {
             self.text.chars().take(200).collect::<String>(),
         )
     }
-}
-
-/// The reference on a `uses:` line, without a trailing version comment.
-fn uses_reference(line: &str) -> Option<&str> {
-    let mut text = line.trim_start();
-    if let Some(rest) = text.strip_prefix('-') {
-        text = rest.trim_start();
-    }
-    let rest = text.strip_prefix("uses:")?;
-    Some(
-        rest.split('#')
-            .next()
-            .unwrap_or("")
-            .trim()
-            .trim_matches('\'')
-            .trim_matches('"'),
-    )
 }
 
 fn scan(ctx: &Context, tools: &[&str], actions: &[(&str, &str)]) -> Vec<Hit> {
@@ -916,6 +899,101 @@ fn check_actions_pinned(ctx: &Context) -> Result {
             "Resolve a tag with: gh api repos/OWNER/REPO/commits/TAG --jq .sha",
         ])
         .template("github/security.yml"),
+    )
+}
+
+fn check_actions_current(ctx: &Context) -> Result {
+    let cid = "actions-current";
+    let gha: Vec<&Workflow> = ctx.workflows.iter().filter(|w| w.is_github()).collect();
+    if gha.is_empty() {
+        return Result::new(cid, NA, "No GitHub Actions workflows.");
+    }
+    let updates = ctx.online.get("actions").and_then(Value::as_object);
+    let Some(updates) = updates else {
+        return Result::new(
+            cid,
+            UNKNOWN,
+            "Action versions need --online: `goodbar audit . --online` reads the latest releases from the GitHub API.",
+        )
+        .remediation(
+            Remediation::steps(&[
+                "Run `goodbar audit . --online` to check for newer action releases.",
+                "Run `goodbar update .` to rewrite every action pin to its latest commit.",
+            ])
+            .verify(ONLINE),
+        );
+    };
+    let mut outdated = Vec::new();
+    let mut unknown = 0usize;
+    let mut total = 0usize;
+    for wf in gha {
+        for (i, line) in wf.raw.lines().enumerate() {
+            let Some(reference) = uses_reference(line) else {
+                continue;
+            };
+            let Some((repo, subpath, _)) = crate::actions::split_uses(reference) else {
+                continue;
+            };
+            // Tag references are reported by `actions-pinned`; this control
+            // judges how fresh an immutable pin is.
+            if !is_sha_pinned(reference) {
+                continue;
+            }
+            total += 1;
+            let comment = crate::actions::pin_comment(line);
+            let key = format!("{repo}|{}", comment.unwrap_or(""));
+            let Some(entry) = updates.get(&key).and_then(Value::as_object) else {
+                unknown += 1;
+                continue;
+            };
+            let latest_sha = entry.get("latest_sha").and_then(Value::as_str);
+            let latest_version = entry.get("latest_version").and_then(Value::as_str);
+            let Some((latest_sha, latest_version)) = latest_sha.zip(latest_version) else {
+                unknown += 1;
+                continue;
+            };
+            let expected = format!("{repo}{subpath}@{latest_sha}");
+            let comment_current = match comment {
+                Some(comment) if crate::actions::version_like(comment) => comment == latest_version,
+                _ => true,
+            };
+            if reference != expected || !comment_current {
+                outdated.push(Evidence::at(
+                    wf.path.clone(),
+                    i + 1,
+                    format!("{reference} (latest {latest_version})"),
+                ));
+            }
+        }
+    }
+    if !outdated.is_empty() {
+        let count = outdated.len();
+        return Result::new(
+            cid,
+            FAIL,
+            format!("{count} of {total} action pins are behind the latest release."),
+        )
+        .evidence(outdated.into_iter().take(8).collect())
+        .details(json!({ "outdated": count, "total": total, "unknown": unknown }))
+        .remediation(
+            Remediation::steps(&[
+                "Run `goodbar update .` to rewrite each pin to the latest release's commit SHA.",
+                "Re-run `goodbar audit . --online` to confirm every pin is current.",
+            ])
+            .verify(ONLINE),
+        );
+    }
+    if unknown > 0 {
+        return Result::new(
+            cid,
+            UNKNOWN,
+            format!("{unknown} of {total} action pins could not be resolved online."),
+        );
+    }
+    Result::new(
+        cid,
+        PASS,
+        format!("All {total} action pins point at the latest release."),
     )
 }
 
@@ -2012,6 +2090,7 @@ pub fn check(ctx: &Context, id: &'static str) -> Option<Result> {
         "branch-protection" => check_branch_protection(ctx),
         "review-required" => check_review_required(ctx),
         "actions-pinned" => check_actions_pinned(ctx),
+        "actions-current" => check_actions_current(ctx),
         "least-privilege" => check_least_privilege(ctx),
         "codeowners-gates" => check_codeowners(ctx),
         "audit-committed" => check_audit_committed(ctx),

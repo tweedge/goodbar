@@ -20,14 +20,14 @@ jobs:
     name: Audit the gates
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
       # Use the action from a pinned commit: no binary is downloaded. The
       # action runs the audit (online checks included, since the origin is
       # GitHub) and installs goodbar on PATH for the verify step.
-      - uses: tweedge/goodbar@8d52dbc95fe497af5bb9e9ffed98bd812937af70 # includes the pinned-toolchain fix
+      - uses: tweedge/goodbar@8b90a4d34776851e5115dd7f9bdc56bf46ce3f81 # includes the online protection fix
         with:
           fail-under: B
 

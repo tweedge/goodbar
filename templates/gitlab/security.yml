@@ -27,6 +27,19 @@ dependency-audit:
   before_script:
     - python -m pip install --upgrade pip==26.3.1
     - python -m pip install semgrep==1.189.0
+    # osv-scanner is not on PyPI; download the pinned release and verify its
+    # checksum before running it.
+    - |
+      python - <<'PY'
+      import hashlib, os, urllib.request
+      url = "https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64"
+      data = urllib.request.urlopen(url).read()
+      expected = "8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494"
+      assert hashlib.sha256(data).hexdigest() == expected
+      with open("osv-scanner", "wb") as f:
+          f.write(data)
+      os.chmod("osv-scanner", 0o755)
+      PY
   script:
-    - osv-scanner -r . || true
+    - ./osv-scanner -r .
     - semgrep scan --config auto --error

@@ -150,7 +150,23 @@ pub fn collect_from(
             data.insert("protection".into(), Value::Null);
         }
         _ => {
-            unreadable.push(format!("branch protection for {branch}"));
+            // The protection endpoint needs a token, but the branch summary is
+            // public and says whether classic protection is off entirely.
+            let branch_url = format!("{base}/repos/{owner_repo}/branches/{branch}");
+            let classic_off = match http::get(&branch_url, token) {
+                Api::Value(branch) => {
+                    let protected = branch.get("protected").and_then(Value::as_bool);
+                    let enabled = branch
+                        .get("protection")
+                        .and_then(|p| p.get("enabled"))
+                        .and_then(Value::as_bool);
+                    protected == Some(false) || (protected == Some(true) && enabled == Some(false))
+                }
+                _ => false,
+            };
+            if !classic_off {
+                unreadable.push(format!("branch protection for {branch}"));
+            }
             data.insert("protection".into(), Value::Null);
         }
     }
@@ -339,6 +355,70 @@ mod tests {
         );
         assert_eq!(data["protection"], Value::Null);
         assert_eq!(data["rulesets"][0]["rules"], Value::Null);
+    }
+
+    #[test]
+    fn protection_off_is_confirmed_from_the_public_branch_summary() {
+        let (base, _) = serve(vec![
+            (
+                "/repos/o/r/branches/main/protection".to_string(),
+                401,
+                "{}".to_string(),
+            ),
+            route(
+                "/repos/o/r/branches/main",
+                json!({
+                    "protected": true,
+                    "protection": { "enabled": false, "required_status_checks": { "enforcement_level": "off" } }
+                }),
+            ),
+            route(
+                "/repos/o/r/rulesets?per_page=100&page=1",
+                json!([{ "id": 7, "name": "bar", "source_type": "Repository", "enforcement": "active", "target": "branch" }]),
+            ),
+            route(
+                "/repos/o/r/rulesets/7",
+                json!({
+                    "conditions": { "ref_name": { "include": ["~DEFAULT_BRANCH"], "exclude": [] } },
+                    "rules": [{ "type": "deletion" }],
+                    "bypass_actors": []
+                }),
+            ),
+        ]);
+        let data = collect_from(&base, None, "o/r", "main");
+        assert_eq!(data["protection"], Value::Null);
+        assert!(
+            !data["unreadable"]
+                .as_array()
+                .expect("unreadable")
+                .iter()
+                .any(|item| item
+                    .as_str()
+                    .is_some_and(|s| s.starts_with("branch protection"))),
+            "protection off is settled, not unreadable: {}",
+            data["unreadable"]
+        );
+    }
+
+    #[test]
+    fn protection_unknown_stays_unreadable_without_the_branch_summary() {
+        let (base, _) = serve(vec![
+            (
+                "/repos/o/r/branches/main/protection".to_string(),
+                401,
+                "{}".to_string(),
+            ),
+            route(
+                "/repos/o/r/branches/main",
+                json!({ "protected": true, "protection": { "enabled": true } }),
+            ),
+        ]);
+        let data = collect_from(&base, None, "o/r", "main");
+        assert!(data["unreadable"]
+            .as_array()
+            .expect("unreadable")
+            .iter()
+            .any(|item| item == "branch protection for main"));
     }
 
     #[test]

@@ -313,11 +313,11 @@ Derived from the literature in [notes/](notes/). Each technique states what fail
 
 ### 26. Decision records and reversal detection
 
-**Enforces.** That architectural changes record their reasoning, and that reversals are recognized as reversals.
+**Status.** Not enforced by goodbar. This is an untested convention, listed under not enforced.
 
-**Evidence.** No published study in this review directly measures whether decision records improve review or prevent harmful reversals; this technique is an untested convention, not an evidence-backed gate.
+**Evidence.** No published study in this review directly measures whether decision records improve review or prevent harmful reversals.
 
-**Implementation.** Require an ADR for changes to dependencies, storage, auth, or deployment topology; flag PRs that delete code a merged PR added within the last N days and require the new PR to reference the earlier one.
+**Implementation.** If a team adopts it anyway: record an ADR for changes to dependencies, storage, auth, or deployment topology, and flag PRs that delete code a merged PR added within the last N days so the new PR references the earlier one.
 
 **Tools.** ADR templates; reversal detection is custom (gap).
 

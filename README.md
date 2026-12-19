@@ -74,7 +74,7 @@ cargo install --locked --path .
 **Container** - a static binary on `scratch`, no shell, no package manager:
 
 ```bash
-docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/tweedge/goodbar:v0.2.0 audit .
+docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/tweedge/goodbar:0.2.0 audit .
 ```
 
 The scratch image runs the online checks as it is: the TLS roots are compiled in.

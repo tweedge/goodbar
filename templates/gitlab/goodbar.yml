@@ -11,7 +11,7 @@
 #
 # The goodbar container image is built on scratch and has no shell, so it
 # cannot run a GitLab `script:` block. Use it directly instead:
-#   docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/tweedge/goodbar:v0.2.0 audit .
+#   docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/tweedge/goodbar:0.2.0 audit .
 #
 # `--online` needs the GitHub CLI and a token, so it is not used here: controls
 # that need the network are reported as unknown.

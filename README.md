@@ -34,7 +34,7 @@ Other install options:
 
 - Manual download: fetch `goodbar-<target>.tar.gz` (or `.zip` on Windows) and `SHA256SUMS` from the matching [release](https://github.com/tweedge/goodbar/releases), run `sha256sum --check --ignore-missing SHA256SUMS`, then unpack `goodbar`.
 - From source (Rust 1.85 or newer; three direct dependencies: `serde_json`, `ureq`, `rustls`): `cargo install --locked --path .`
-- Container: a static binary on `scratch`, no shell, no package manager: `docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/tweedge/goodbar:0.2.0 audit .` The TLS roots are compiled in, so online checks work in the container too: a GitHub origin in the mounted `.git`, or `--online` with `GITHUB_REPOSITORY` set, selects the repository.
+- Container: a static binary on `scratch`, no shell, no package manager: `docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/tweedge/goodbar:0.2.0 audit .` The TLS roots are compiled in, so online checks can run in the container too: the image has no `git` to read an origin from, so pass `--online` with `GITHUB_REPOSITORY=owner/repo` set to select the repository.
 
 ## Common commands
 
@@ -86,7 +86,7 @@ goodbar ships a ruleset you can import instead of clicking through settings: `go
 - **D**: at least 50% of required controls pass.
 - **F**: below that.
 
-"At the bar" means A or B. Controls that cannot be read from the repository (branch protection, the review requirement, platform secret scanning) are reported as `unknown` and make the grade provisional: run with a token that can read them, or accept the provisional grade. Per-category counts are in the report, so you can see which layer is weak rather than only the aggregate.
+"At the bar" means A or B. Controls that need data goodbar cannot read (branch protection, the review requirement, or platform secret scanning when no CI scanner is configured) are reported as `unknown`. Any unknown required control makes the grade provisional: run with a token that can read them, or accept the provisional grade. Per-category counts are in the report, so you can see which layer is weak rather than only the aggregate.
 
 Detailed grading rules, profiles, ladders, and how to adjust the bar with `goodbar.toml` are in [docs/GRADING.md](docs/GRADING.md).
 

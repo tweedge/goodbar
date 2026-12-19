@@ -43,8 +43,8 @@ scripts/install.sh release installer
 
 Releases are cut from `v*.*.*` tags by [`.github/workflows/release.yml`](../.github/workflows/release.yml):
 
-- Five targets are built and tested (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`).
-- Every artifact gets SLSA build provenance through `actions/attest-build-provenance`, signed keyless with the workflow's OIDC identity.
+- Five targets are built (`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`, `x86_64-apple-darwin`, `aarch64-apple-darwin`, `x86_64-pc-windows-msvc`). The test step runs on the runner host without `--target`, then the release binary is built for the target.
+- Build provenance through `actions/attest-build-provenance` covers the archives, `SHA256SUMS`, and the SBOM, signed keyless with the workflow's OIDC identity. `SHA256SUMS.bundle` is created afterward by cosign and is not attested.
 - `SHA256SUMS` is published and signed with cosign; `goodbar.sbom.spdx.json` is attached to the release.
 - The container image (`scratch`) is pushed to GHCR and signed by digest.
 

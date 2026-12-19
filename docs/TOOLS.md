@@ -23,7 +23,7 @@ templates/
   goodbar.toml                the default configuration
 ```
 
-The GitHub workflow templates pin third-party actions to commit SHAs, declare top-level `permissions: contents: read`, run on pull requests, and cancel superseded runs. The language templates lint the repository root (the shell template runs shellcheck on every tracked shell script). The GitLab templates are fragments to include from `.gitlab-ci.yml`; they run on merge requests and the default branch. The GitLab `security.yml` fragment is not the same set of jobs as the GitHub one.
+The GitHub workflow templates pin third-party actions to commit SHAs, declare top-level `permissions: contents: read`, run on pull requests, and cancel superseded runs. The language templates lint the repository rather than one directory (the shell templates run shellcheck and `bash -n` on tracked `*.sh` and `*.bash` files). The GitLab templates are fragments to include from `.gitlab-ci.yml`; they run on merge requests and the default branch. The GitLab `security.yml` fragment is not the same set of jobs as the GitHub one.
 
 Copy an embedded template with `goodbar template <name> --out <path>`; `goodbar template --list` shows what is embedded in the binary. `templates/gitlab/goodbar.yml` is not embedded in the binary yet, so copy that file into `.gitlab/` directly. By default, action pins in a copied template are refreshed to the latest releases from the GitHub API when the network is available; pass `--offline` to use the versions packaged in the binary. If an action cannot be resolved online, its pin is left as packaged. `goodbar update .` rewrites the action pins in an existing repository's workflows to the latest releases (online by default, `--offline` uses the packaged versions).
 
@@ -52,7 +52,7 @@ The review count is deliberately not part of the bar. GitHub does not let an aut
 
 ## Gaps
 
-`goodbar gaps` lists capabilities the research supports but no mature tool provides. They are reported in every audit and never graded - candidates for development, not failures:
+`goodbar gaps` lists capabilities the research supports but no mature tool provides. Each audit lists the gaps that apply to its detected primary languages, and none are graded - candidates for development, not failures:
 
 - `package-existence`: LLM-generated code references hallucinated packages at rates that differ by model and prompt, across hundreds of thousands of unique names (Spracklen et al., USENIX Security 2025). No mature off-the-shelf per-language PR check exists.
 - `test-integrity`: an agent with access to unit tests may delete failing tests rather than fix the underlying bug (Zhong et al., arXiv:2510.20270). Static proxy today: CODEOWNERS plus branch protection.

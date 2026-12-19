@@ -14,7 +14,7 @@ Recommended and advisory controls are reported but do not affect the letter grad
 
 The percentage is passing required controls divided by graded required controls (`pass + fail + unknown`). A required control that is turned off in the baseline is not in the denominator, and a control marked `n/a` does not count toward the grade. "At the bar" means A or B.
 
-Controls that cannot be read from the repository (branch protection, the review requirement, platform secret scanning) are reported as `unknown` and make the grade provisional. Run with a token that can read them, or accept the provisional grade. Per-category counts are in every report, so you can see which layer is weak rather than only the aggregate.
+Controls that need data goodbar cannot read (branch protection, the review requirement, or platform secret scanning when no CI scanner is configured) are reported as `unknown`. Any unknown required control makes the grade provisional: run with a token that can read them, or accept the provisional grade. Per-category counts are in every report, so you can see which layer is weak rather than only the aggregate.
 
 ## Profiles and ladders
 

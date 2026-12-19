@@ -36,9 +36,9 @@ to it (except the audit record you ask for with `--write`).
 - **Pull requests are watched until they are green.** After pushing a branch with a pull request, schedule a recurring wakeup that rechecks `gh pr checks <number>` until every required check passes, and look at the failing log rather than waiting when one is red. Do not call the work done while checks are pending or failing.
 - **goodbar audits itself.** `.github/workflows/goodbar.yml` runs the action on
   every pull request and fails below grade B; `goodbar verify` fails when the
-  committed `.goodbar/audit.json` drifts.
+  committed `goodbar.audit.json` drifts.
 
 ## After changing controls or checks
 
-Run `cargo run -- audit . --write` and commit the updated `.goodbar/audit.json`,
+Run `cargo run -- audit . --write` and commit the updated `goodbar.audit.json`,
 so the committed audit stays a true record of what the tool reports.

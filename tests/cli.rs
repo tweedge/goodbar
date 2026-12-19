@@ -99,10 +99,6 @@ fn wired_repo(name: &str) -> Fixture {
         "# Agents\n\nRun `cargo test` before opening a pull request.\n",
     );
     fixture.write(
-        "docs/adr/0001-example.md",
-        "# 1. Example\n\n## Status\n\nAccepted.\n",
-    );
-    fixture.write(
         ".github/pull_request_template.md",
         &"## What changed and why\n\n## How it was verified\n\n## What was not done\n\n".repeat(4),
     );
@@ -262,7 +258,7 @@ fn verify_reports_regressions() {
 #[test]
 fn a_baseline_can_turn_a_control_off() {
     let fixture = bare_repo();
-    fixture.write(".goodbar/baseline.toml", "[overrides.\"tests-in-ci\"]\ntier = \"off\"\nreason = \"no suite yet\"\nexpires = \"2099-01-01\"\n");
+    fixture.write("goodbar.toml", "[overrides.\"tests-in-ci\"]\ntier = \"off\"\nreason = \"no suite yet\"\nexpires = \"2099-01-01\"\n");
     let audit = audit_json(&fixture, &[]);
     let control = audit["controls"]
         .as_array()
@@ -310,7 +306,7 @@ fn profiles_move_the_review_requirement() {
         "the ladder needs online data"
     );
 
-    fixture.write(".goodbar/baseline.toml", "[meta]\nprofile = \"team\"\n");
+    fixture.write("goodbar.toml", "[meta]\nprofile = \"team\"\n");
     let audit = audit_json(&fixture, &[]);
     assert_eq!(audit["profile"], "team");
     assert_eq!(tier(&audit), "required");
@@ -318,10 +314,45 @@ fn profiles_move_the_review_requirement() {
 
     // An explicit override still wins over the profile.
     fixture.write(
-        ".goodbar/baseline.toml",
+        "goodbar.toml",
         "[meta]\nprofile = \"team\"\n\n[overrides.\"review-required\"]\ntier = \"advisory\"\nreason = \"pair programming\"\n",
     );
     assert_eq!(tier(&audit_json(&fixture, &[])), "advisory");
+}
+
+#[test]
+fn the_single_config_file_is_discovered_and_the_legacy_path_still_reads() {
+    let fixture = bare_repo();
+    for candidate in [
+        "goodbar.toml",
+        ".goodbar.toml",
+        ".github/goodbar.toml",
+        ".config/goodbar.toml",
+        ".goodbar/baseline.toml",
+    ] {
+        let _ = fs::remove_file(fixture.root.join("goodbar.toml"));
+        let _ = fs::remove_file(fixture.root.join(".goodbar.toml"));
+        let _ = fs::remove_file(fixture.root.join(".github/goodbar.toml"));
+        let _ = fs::remove_file(fixture.root.join(".config/goodbar.toml"));
+        let _ = fs::remove_file(fixture.root.join(".goodbar/baseline.toml"));
+        fixture.write(candidate, "[meta]\nprofile = \"team\"\n");
+        let audit = audit_json(&fixture, &[]);
+        assert_eq!(audit["profile"], "team", "{candidate} should be read");
+        assert_eq!(audit["baseline"]["path"], candidate);
+    }
+}
+
+#[test]
+fn the_audit_record_lives_at_the_repository_root() {
+    let fixture = wired_repo("audit-record");
+    let (code, _, stderr) = goodbar(&["audit", fixture.path(), "--write"]);
+    assert_eq!(code, 0, "{stderr}");
+    assert!(fixture.root.join("goodbar.audit.json").is_file());
+    assert!(!fixture.root.join(".goodbar").exists());
+    let audit = audit_json(&fixture, &[]);
+    assert_eq!(status(&audit, "audit-committed"), "pass");
+    let (code, stdout, _) = goodbar(&["verify", fixture.path()]);
+    assert_eq!(code, 0, "{stdout}");
 }
 
 #[test]
@@ -352,7 +383,7 @@ fn listing_commands_work() {
     let (code, stdout, _) = goodbar(&["controls", "--json"]);
     assert_eq!(code, 0);
     let controls: Value = serde_json::from_str(&stdout).expect("json");
-    assert_eq!(controls["controls"].as_array().expect("array").len(), 30);
+    assert_eq!(controls["controls"].as_array().expect("array").len(), 29);
 
     let (code, stdout, _) = goodbar(&["tools", "--language", "rust", "--json"]);
     assert_eq!(code, 0);

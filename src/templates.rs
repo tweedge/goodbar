@@ -2,7 +2,7 @@
 
 pub const TEMPLATES: &[(&str, &str)] = &[
     ("CODEOWNERS", include_str!("../templates/CODEOWNERS")),
-    ("baseline.toml", include_str!("../templates/baseline.toml")),
+    ("goodbar.toml", include_str!("../templates/goodbar.toml")),
     (
         "github/ci-python.yml",
         include_str!("../templates/github/ci-python.yml"),

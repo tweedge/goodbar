@@ -1,8 +1,9 @@
 # goodbar baseline
 #
 # The standard is adjustable: this file moves a control between tiers, turns it
-# off, or waives it with a reason and an expiry. Place it at
-# `.goodbar/baseline.toml` in the audited repository, or pass --baseline.
+# off, or waives it with a reason and an expiry. Place it at `goodbar.toml`
+# (or `.goodbar.toml`, `.github/goodbar.toml`, or `.config/goodbar.toml`) in the
+# audited repository, or pass --baseline.
 #
 # Tiers:
 #   required     - the minimum bar. Below this, the repo has no real gate.

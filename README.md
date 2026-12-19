@@ -28,7 +28,7 @@ Everything goodbar checks is static. The dynamic checks (tests, builds, mutation
 goodbar audit .                             # Markdown report to stdout
 goodbar audit . --offline                   # never use the network (online checks run by default on GitHub)
 goodbar audit . --json                      # machine-readable, for an agent
-goodbar audit . --write                     # write .goodbar/audit.json
+goodbar audit . --write                     # write goodbar.audit.json
 goodbar verify .                            # compare a fresh audit with the committed one
 goodbar audit . --fail-under B              # exit 1 below grade B (for CI)
 ```
@@ -51,7 +51,7 @@ Exit codes: `0` success, `1` gate not met (grade below `--fail-under`, or audit 
 **Release binary** (Linux, macOS, Windows). The script downloads the release and verifies it against the release's `SHA256SUMS` before unpacking it:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tweedge/goodbar/v0.1.0/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/tweedge/goodbar/v0.2.0/scripts/install.sh | bash
 ```
 
 It installs to `~/.local/bin`; set `GOODBAR_BIN_DIR` to change that, and `GOODBAR_VERSION` to install a different release.
@@ -59,8 +59,8 @@ It installs to `~/.local/bin`; set `GOODBAR_BIN_DIR` to change that, and `GOODBA
 Or by hand:
 
 ```bash
-curl -fsSL -o goodbar.tar.gz https://github.com/tweedge/goodbar/releases/download/v0.1.0/goodbar-x86_64-unknown-linux-musl.tar.gz
-curl -fsSL -o SHA256SUMS     https://github.com/tweedge/goodbar/releases/download/v0.1.0/SHA256SUMS
+curl -fsSL -o goodbar.tar.gz https://github.com/tweedge/goodbar/releases/download/v0.2.0/goodbar-x86_64-unknown-linux-musl.tar.gz
+curl -fsSL -o SHA256SUMS     https://github.com/tweedge/goodbar/releases/download/v0.2.0/SHA256SUMS
 sha256sum --check --ignore-missing SHA256SUMS
 tar -xzf goodbar.tar.gz goodbar
 ```
@@ -74,7 +74,7 @@ cargo install --locked --path .
 **Container** - a static binary on `scratch`, no shell, no package manager:
 
 ```bash
-docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/tweedge/goodbar:v0.1.0 audit .
+docker run --rm -v "$PWD:/repo:ro" -w /repo ghcr.io/tweedge/goodbar:0.2.0 audit .
 ```
 
 The scratch image runs the online checks as it is: the TLS roots are compiled in.
@@ -90,7 +90,7 @@ The action builds goodbar from the pinned commit, so no binary is downloaded:
   with:
     persist-credentials: false
 
-- uses: tweedge/goodbar@<commit-sha> # v0.1.0
+- uses: tweedge/goodbar@<commit-sha> # v0.2.0
   with:
     fail-under: B
     report: goodbar-report.md
@@ -135,7 +135,7 @@ The tool is half of a two-part system. The other half is an agent.
   goodbar audit .          ──▶  all required controls pass?
                           │
                           ▼
-  goodbar audit . --write  ──▶  .goodbar/audit.json committed
+  goodbar audit . --write  ──▶  goodbar.audit.json committed
                           │
                           ▼
   goodbar verify .   (in CI, forever)  ──▶  drift fails the build
@@ -145,7 +145,7 @@ The committed audit is what makes the gates durable: if a later change weakens a
 
 ## What is enforced
 
-Six categories, 30 controls. **Required** controls are the bar; **recommended** controls are above it; **advisory** controls are reported and never graded. `goodbar controls --json` prints the full text of every control, including how it is detected and the remediation steps.
+Six categories, 29 controls. **Required** controls are the bar; **recommended** controls are above it; **advisory** controls are reported and never graded. `goodbar controls --json` prints the full text of every control, including how it is detected and the remediation steps.
 
 ### 1. Gates an agent cannot bypass
 
@@ -157,7 +157,7 @@ Six categories, 30 controls. **Required** controls are the bar; **recommended** 
 | `actions-current` | recommended | Online: every pin matches the newest release of its action | A pinned SHA goes stale while security fixes land; goodbar reads the action's tags and reports pins behind the latest release (Kula et al., EMSE 2018). |
 | `least-privilege` | required | Explicit top-level `permissions:`, never `write-all`, no workflow-level write on pull-request workflows | A broad token turns any compromised step into a supply-chain event; confidential data disclosure remains prevalent in GitHub Actions workflows (Huang & Lin, ICPC 2025). |
 | `codeowners-gates` | required | CODEOWNERS covers CI configuration and tests | The static proxy for test integrity: an agent with access to unit tests may delete failing tests rather than fix the bug (Zhong et al., arXiv:2510.20270), and 32.67% of successful SWE-bench patches involve cheating or leakage (Aleithan et al., arXiv:2410.06992). |
-| `audit-committed` | recommended | `.goodbar/audit.json` exists and has not drifted | Gates erode silently; a committed audit makes erosion a diff. |
+| `audit-committed` | recommended | `goodbar.audit.json` exists and has not drifted | Gates erode silently; a committed audit makes erosion a diff. |
 
 ### 2. Code is correct and stays correct
 
@@ -201,7 +201,6 @@ Six categories, 30 controls. **Required** controls are the bar; **recommended** 
 |---|---|---|---|
 | `pr-template` | recommended | A pull request template asks for intent, verification, and what was not done | Reviewers need a claim to check the diff against; on agent-authored pull requests reviewer engagement has the strongest correlation with successful integration (Nachuma et al., arXiv:2602.19441). |
 | `agent-instructions` | recommended | An AGENTS.md exists | Guidance only, never a control: context files do not generally improve task success and increase inference cost by over 20% (Gloaguen et al., arXiv:2602.11988). |
-| `decision-records` | recommended | An ADR directory exists | A decision with no record cannot be reviewed or reversed knowingly. |
 | `concurrency-cancel` | recommended | Workflows cancel superseded runs | Cheap velocity control: pushing twice does not run the slow tier twice. |
 
 ## What is deliberately not enforced
@@ -221,6 +220,7 @@ These are common proposals the evidence does not support as gates. They are list
 | **Naming as a blocking gate** | Abbreviations often perform as well as full words (Lawrie et al., ICPC 2006). |
 | **A model reviewing its own output as a gate** | Self-preference bias tracks self-recognition (Panickssery, Bowman, Feng, arXiv:2404.13076); model-coupled self-gating enters a rubber-stamp regime where acceptance rises while correctness falls (Song, Cai, Zhao, arXiv:2606.28438). |
 | **Rules in AGENTS.md treated as enforcement** | Context files are followed but do not improve task success (Gloaguen et al., arXiv:2602.11988). Every rule that matters needs a deterministic check behind it. |
+| **Architecture decision record (ADR) requirements** | No published study in the evidence review measures whether ADR directories improve review or prevent harmful reversals; requiring a directory checks only that a folder exists. |
 
 Full citations and the underlying literature are in [`research/`](research/).
 
@@ -262,7 +262,7 @@ At rung 1 the recommendation is to keep `required_approving_review_count` at 0 i
 
 ## Adjusting the bar
 
-The standard is a baseline file, not a hard-coded opinion. Put `.goodbar/baseline.toml` in the repository (or pass `--baseline`):
+The standard is a configuration file, not a hard-coded opinion. Put `goodbar.toml` in the repository root (or `.goodbar.toml`, `.github/goodbar.toml`, or `.config/goodbar.toml`; `--baseline` points at any path):
 
 ```toml
 [meta]
@@ -298,7 +298,7 @@ templates/
   gitlab/goodbar.yml          run this audit as a GitLab job
   CODEOWNERS                  protects the gates and the oracle
   pull_request_template.md    intent, verification, what was not done
-  baseline.toml               the default bar
+  goodbar.toml                the default configuration
 ```
 
 Copy with `goodbar template <name> --out <path>`; the templates are embedded in the binary. By default the action pins in a copied template are refreshed to the latest releases from the GitHub API when the network is available; pass `--offline` to use the versions packaged in the binary. `goodbar update .` rewrites the action pins in an existing repository's workflows to the latest releases (online by default, `--offline` uses the packaged versions).
@@ -357,7 +357,6 @@ src/baseline.rs    the small TOML reader for baseline files
 templates/         drop-in CI, CODEOWNERS, PR template, baseline
 tests/cli.rs       end-to-end tests against built fixture repositories
 research/          the literature behind every control
-docs/adr/          decision records
 ```
 
 ## Development
@@ -366,7 +365,7 @@ docs/adr/          decision records
 cargo fmt --all --check
 cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked --all-targets
-cargo run -- audit . --write      # refresh .goodbar/audit.json after changing a control
+cargo run -- audit . --write      # refresh goodbar.audit.json after changing a control
 ```
 
 [AGENTS.md](AGENTS.md) lists the conventions and the check that enforces each one.

@@ -313,9 +313,11 @@ Derived from the literature in [notes/](notes/). Each technique states what fail
 
 ### 26. Decision records and reversal detection
 
-**Enforces.** That architectural changes record their reasoning, and that reversals are recognized as reversals.
+**Status.** Not enforced by goodbar. This is an untested convention, listed under not enforced.
 
-**Implementation.** Require an ADR for changes to dependencies, storage, auth, or deployment topology; flag PRs that delete code a merged PR added within the last N days and require the new PR to reference the earlier one.
+**Evidence.** No published study in this review directly measures whether decision records improve review or prevent harmful reversals.
+
+**Implementation.** If a team adopts it anyway: record an ADR for changes to dependencies, storage, auth, or deployment topology, and flag PRs that delete code a merged PR added within the last N days so the new PR references the earlier one.
 
 **Tools.** ADR templates; reversal detection is custom (gap).
 
@@ -382,3 +384,4 @@ Derived from the literature in [notes/](notes/). Each technique states what fail
 | **Capping or removing logging** | Files with logging have *higher* post-release defect density, but "removing logs is not the answer" (Shang et al., EMSE 2015). Logging density is a risk indicator. |
 | **Blanket coding-standard enforcement** | "Little empirical evidence" that rules prevent faults; some rules can *increase* faults (Boogerd & Moonen, ICSM 2008). Enforce formatters and a small set of rules with known defect classes. |
 | **Naming lint as a quality gate** | Abbreviations often perform as well as full words (Lawrie et al., ICPC 2006); naming flaws correlate with static-analysis findings, not confirmed defects (Butler et al., WCRE 2009). |
+| **Architecture decision record (ADR) requirements** | No published study in this review measures whether ADR directories improve review or prevent harmful reversals; requiring a directory checks only that a folder exists. |

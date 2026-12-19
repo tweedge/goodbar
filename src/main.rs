@@ -32,7 +32,7 @@ USAGE:
 
 COMMANDS:
     audit [path]     Audit a repository and print the report (default path: .)
-    verify [path]    Compare a fresh audit with the committed .goodbar/audit.json
+    verify [path]    Compare a fresh audit with the committed goodbar.audit.json
     controls         List every control with its tier and rationale
     tools            List the tools an agent can wire in
     gaps             List capabilities no tool provides yet
@@ -42,9 +42,9 @@ COMMANDS:
 AUDIT OPTIONS:
     --online                 Read the GitHub API even when the origin is not GitHub
     --offline                Never use the network
-    --baseline <file>        Use this baseline file instead of .goodbar/baseline.toml
+    --baseline <file>        Use this baseline file instead of goodbar.toml
     --json                   Print JSON instead of Markdown
-    --write                  Write the audit to .goodbar/audit.json
+    --write                  Write the audit to goodbar.audit.json
     --out <file>             Write the report to a file as well as stdout
     --fail-under <A-F>       Exit 1 when the grade is below this letter
     --github-output <file>   Append grade=, at_bar= and report= to a GitHub Actions output file
@@ -237,11 +237,9 @@ fn audit(args: &[String]) -> i32 {
         }
     }
     if cli.has("--write") {
-        let dir = ctx.root.join(".goodbar");
-        if let Err(error) = fs::create_dir_all(&dir)
-            .and_then(|_| fs::write(dir.join("audit.json"), format!("{json:#}\n")))
-        {
-            eprintln!("could not write .goodbar/audit.json: {error}");
+        let path = ctx.root.join(grade::AUDIT_FILE);
+        if let Err(error) = fs::write(&path, format!("{json:#}\n")) {
+            eprintln!("could not write {}: {error}", grade::AUDIT_FILE);
             return 2;
         }
     }
@@ -306,12 +304,16 @@ fn verify(args: &[String]) -> i32 {
     }
 
     let (ctx, checked, grade) = analyse(root, cli.value("--baseline"), mode);
-    let Some(committed) = text::read_text(&ctx.root.join(".goodbar/audit.json")) else {
-        println!("No committed audit at .goodbar/audit.json; run `goodbar audit . --write`.");
+    let Some(audit_file) = grade::find_audit(&ctx.root) else {
+        println!("No committed audit at goodbar.audit.json; run `goodbar audit . --write`.");
+        return 1;
+    };
+    let Some(committed) = text::read_text(&ctx.root.join(&audit_file)) else {
+        println!("No committed audit at {audit_file}; run `goodbar audit . --write`.");
         return 1;
     };
     let Ok(committed) = serde_json::from_str::<Value>(&committed) else {
-        println!(".goodbar/audit.json is not valid JSON; run `goodbar audit . --write`.");
+        println!("{audit_file} is not valid JSON; run `goodbar audit . --write`.");
         return 1;
     };
 

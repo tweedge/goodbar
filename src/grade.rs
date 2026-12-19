@@ -7,14 +7,37 @@ use crate::text::read_text;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-const BASELINE_CANDIDATES: &[&str] = &[
+/// Where a repository's configuration is discovered, in order. The primary
+/// location is a single tool-named file at the repository root; the next few
+/// are conventional places to stash it without adding a folder. The legacy
+/// paths stay readable so existing repositories do not break.
+const CONFIG_CANDIDATES: &[&str] = &[
+    "goodbar.toml",
+    ".goodbar.toml",
+    ".github/goodbar.toml",
+    ".config/goodbar.toml",
+    "goodbar-baseline.toml",
     ".goodbar/baseline.toml",
     ".goodbar/baseline.json",
-    "goodbar-baseline.toml",
 ];
 
-/// The repository's baseline, or `{}` when it has none. A baseline that cannot
-/// be read or parsed is reported, never fatal.
+/// The audit record goodbar writes with `--write`, at the repository root.
+pub const AUDIT_FILE: &str = "goodbar.audit.json";
+
+/// Where goodbar looks for a committed audit record, in order. The legacy
+/// `.goodbar/audit.json` path stays readable so an existing repository can be
+/// migrated.
+const AUDIT_CANDIDATES: &[&str] = &[AUDIT_FILE, ".goodbar/audit.json"];
+
+pub fn find_audit(root: &Path) -> Option<String> {
+    AUDIT_CANDIDATES
+        .iter()
+        .find(|c| root.join(c).is_file())
+        .map(|c| (*c).to_string())
+}
+
+/// The repository's configuration (the baseline), or `{}` when it has none.
+/// A configuration that cannot be read or parsed is reported, never fatal.
 pub fn load_baseline(root: &Path, explicit: Option<&str>) -> Value {
     let path: Option<PathBuf> = match explicit {
         Some(p) => Some(if Path::new(p).is_absolute() {
@@ -22,7 +45,7 @@ pub fn load_baseline(root: &Path, explicit: Option<&str>) -> Value {
         } else {
             root.join(p)
         }),
-        None => BASELINE_CANDIDATES
+        None => CONFIG_CANDIDATES
             .iter()
             .map(|c| root.join(c))
             .find(|p| p.is_file()),

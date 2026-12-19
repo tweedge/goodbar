@@ -59,7 +59,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends musl-tools
           triple="${TARGET%-unknown-linux-musl}-linux-musl-gcc"
-          sudo ln -sf /usr/bin/musl-gcc "/usr/bin/${triple}"
+          # Ubuntu already ships musl-gcc and the target-named link; only add
+          # the alias if the package did not provide it.
+          if [ ! -e "/usr/bin/${triple}" ]; then
+            sudo ln -s /usr/bin/musl-gcc "/usr/bin/${triple}"
+          fi
         env:
           TARGET: ${{ matrix.target }}
 

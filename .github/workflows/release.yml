@@ -50,6 +50,19 @@ jobs:
         with:
           key: ${{ matrix.target }}
 
+      # The musl targets link the C parts of ring (the TLS crypto provider),
+      # which need a musl-targeted C compiler.
+      - name: Install musl toolchain
+        if: contains(matrix.target, 'linux-musl')
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends musl-tools
+          triple="${TARGET%-unknown-linux-musl}-linux-musl-gcc"
+          sudo ln -sf /usr/bin/musl-gcc "/usr/bin/${triple}"
+        env:
+          TARGET: ${{ matrix.target }}
+
       - name: Test
         run: cargo test --locked
 

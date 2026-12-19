@@ -55,7 +55,8 @@ pub fn load_baseline(root: &Path, explicit: Option<&str>) -> Value {
         .strip_prefix(root)
         .unwrap_or(&path)
         .display()
-        .to_string();
+        .to_string()
+        .replace('\\', "/");
     let Some(text) = read_text(&path) else {
         return json!({ "path": shown, "error": "unreadable" });
     };

@@ -27,7 +27,7 @@ jobs:
       # Use the action from a pinned commit: no binary is downloaded. The
       # action runs the audit (online checks included, since the origin is
       # GitHub) and installs goodbar on PATH for the verify step.
-      - uses: tweedge/goodbar@8b90a4d34776851e5115dd7f9bdc56bf46ce3f81 # includes the online protection fix
+      - uses: tweedge/goodbar@55ffa69709687c79e9e135c8c025860386d88559 # v0.2.0
         with:
           fail-under: B
 

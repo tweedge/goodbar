@@ -1200,21 +1200,16 @@ fn check_codeowners(ctx: &Context) -> Result {
 
 fn check_audit_committed(ctx: &Context) -> Result {
     let cid = "audit-committed";
-    if ctx.has_file(".goodbar/audit.json") {
-        Result::new(
+    match crate::grade::find_audit(&ctx.root) {
+        Some(file) => Result::new(
             cid,
             PASS,
-            "A committed audit record exists (.goodbar/audit.json).",
-        )
-    } else {
-        Result::new(
-            cid,
-            FAIL,
-            "No committed audit record (.goodbar/audit.json).",
-        )
-        .remediation(Remediation::steps(&[
-            "Run `goodbar audit . --write` and commit .goodbar/audit.json.",
-        ]))
+            format!("A committed audit record exists ({file})."),
+        ),
+        None => Result::new(cid, FAIL, "No committed audit record (goodbar.audit.json).")
+            .remediation(Remediation::steps(&[
+                "Run `goodbar audit . --write` and commit goodbar.audit.json.",
+            ])),
     }
 }
 
@@ -2040,27 +2035,6 @@ fn check_agent_instructions(ctx: &Context) -> Result {
     )
 }
 
-const ADR_DIRS: &[&str] = &[
-    "docs/adr",
-    "adr",
-    "docs/decisions",
-    "doc/adr",
-    "docs/architecture/decisions",
-];
-
-fn check_decision_records(ctx: &Context) -> Result {
-    let cid = "decision-records";
-    match ADR_DIRS
-        .iter()
-        .find(|d| ctx.files.iter().any(|f| f.starts_with(&format!("{d}/"))))
-    {
-        Some(dir) => Result::new(cid, PASS, format!("Decision records present ({dir}/).")),
-        None => Result::new(cid, FAIL, "No decision-record directory.").remediation(
-            Remediation::steps(&["Add docs/adr/ with a one-file-per-decision template."]),
-        ),
-    }
-}
-
 fn check_concurrency(ctx: &Context) -> Result {
     let cid = "concurrency-cancel";
     let gha: Vec<&Workflow> = ctx.workflows.iter().filter(|w| w.is_github()).collect();
@@ -2188,7 +2162,6 @@ pub fn check(ctx: &Context, id: &'static str) -> Option<Result> {
         "dead-code" => check_dead_code(ctx),
         "pr-template" => check_pr_template(ctx),
         "agent-instructions" => check_agent_instructions(ctx),
-        "decision-records" => check_decision_records(ctx),
         "concurrency-cancel" => check_concurrency(ctx),
         _ => return None,
     };

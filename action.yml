@@ -17,13 +17,13 @@ inputs:
     description: '"auto" reads the GitHub API when the origin is GitHub, "true" forces it, "false" keeps the audit offline'
     default: "auto"
   baseline:
-    description: Baseline file to use instead of .goodbar/baseline.toml
+    description: Baseline file to use instead of goodbar.toml
     default: ""
   report:
     description: Write the Markdown report to this file
     default: ""
   write:
-    description: Write the audit record to .goodbar/audit.json ("true" to enable)
+    description: Write the audit record to goodbar.audit.json ("true" to enable)
     default: "false"
 
 outputs:

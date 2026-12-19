@@ -1,13 +1,13 @@
 #!/usr/bin/env sh
 # Install a goodbar release binary for this machine.
 #
-#   GOODBAR_VERSION=v0.1.0 sh scripts/install.sh
+#   GOODBAR_VERSION=v0.2.0 sh scripts/install.sh
 #
 # The archive and the release's SHA256SUMS are both downloaded, and the archive
 # is verified before it is unpacked. Nothing is piped into a shell.
 set -eu
 
-VERSION="${GOODBAR_VERSION:-v0.1.0}"
+VERSION="${GOODBAR_VERSION:-v0.2.0}"
 BIN_DIR="${GOODBAR_BIN_DIR:-$HOME/.local/bin}"
 REPO="${GOODBAR_REPO:-tweedge/goodbar}"
 

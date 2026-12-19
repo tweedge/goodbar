@@ -89,7 +89,7 @@ pub const CATEGORIES: &[Category] = &[
     Category {
         id: "process",
         title: "Changes are reviewable and traceable",
-        summary: "The cheap alignment controls: stated intent, recorded decisions, and a review loop that closes.",
+        summary: "The cheap alignment controls: stated intent and a review loop that closes.",
     },
 ];
 
@@ -282,13 +282,13 @@ pub static CONTROLS: &[Control] = &[
         title: "A current audit record is committed to the repository",
         category: "governance",
         tier: "recommended",
-        enforced: "`.goodbar/audit.json` exists and matches a fresh audit, so regressions in the gates are visible in review.",
+        enforced: "`goodbar.audit.json` exists and matches a fresh audit, so regressions in the gates are visible in review.",
         why: "Gates erode silently: permissions widen, checks get skipped, lint scope narrows. A committed audit turns 'the gates changed' into a diff.",
         how: "Looks for the committed audit record; `goodbar verify` reports drift against it.",
         citations: &[],
         applies_to: ALL,
         remediation: RemediationDef::steps(&[
-            "Run `goodbar audit . --write` and commit .goodbar/audit.json.",
+            "Run `goodbar audit . --write` and commit goodbar.audit.json.",
             "Add the audit as a required check so drift fails CI.",
         ]),
     },
@@ -588,18 +588,6 @@ pub static CONTROLS: &[Control] = &[
         remediation: RemediationDef::steps(&["Add AGENTS.md describing conventions, and state which CI check enforces each rule that matters."]),
     },
     Control {
-        id: "decision-records",
-        title: "Architectural decisions are recorded",
-        category: "process",
-        tier: "recommended",
-        enforced: "Nothing. An ADR directory is reported as present.",
-        why: "A decision with no record cannot be reviewed or reversed knowingly. Reversal detection is mechanically computable from history; the record is what makes it legible.",
-        how: "Looks for an ADR directory.",
-        citations: &[],
-        applies_to: ALL,
-        remediation: RemediationDef::steps(&["Add docs/adr/ with a one-file-per-decision template."]),
-    },
-    Control {
         id: "concurrency-cancel",
         title: "Superseded CI runs are cancelled",
         category: "process",
@@ -670,5 +658,10 @@ pub const NOT_ENFORCED: &[(&str, &str, &str)] = &[
         "prompt-rules-as-enforcement",
         "Rules in AGENTS.md treated as enforcement",
         "Context files do not generally improve task success and increase inference cost by over 20% (Gloaguen et al., arXiv:2602.11988). Every rule that matters needs a deterministic check behind it.",
+    ),
+    (
+        "decision-records",
+        "Architecture decision records (ADRs)",
+        "No published study in the evidence review measures whether ADR directories improve review or prevent harmful reversals; requiring a directory is an untested convention, and a directory check only proves someone created a folder.",
     ),
 ];

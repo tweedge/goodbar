@@ -19,7 +19,8 @@
 /Cargo.toml             @tweedge
 /Cargo.lock             @tweedge
 /templates/             @tweedge
-/.goodbar/              @tweedge
+/goodbar.toml           @tweedge
+/goodbar.audit.json     @tweedge
 
 # The oracle: the checks and their fixtures.
 /src/                   @tweedge

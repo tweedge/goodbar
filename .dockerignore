@@ -1,6 +1,7 @@
 .git
 .github
-.goodbar
+goodbar.toml
+goodbar.audit.json
 docs
 research
 reports
